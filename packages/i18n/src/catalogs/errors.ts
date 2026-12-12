@@ -20,6 +20,10 @@ const en = {
   send_rejected: "The message couldn't be sent.",
   conversation_not_found: "This conversation doesn't exist.",
   read_rejected: "Couldn't mark the conversation as read.",
+  crypto_unavailable: 'Encryption is not ready on this device yet. Try again in a moment.',
+  backup_failed: "Key backup couldn't be turned on. Try again.",
+  restore_failed: "That recovery key didn't work. Check it and try again.",
+  security_unavailable: 'Encrypted chat is not available in this mode.',
 };
 
 const ptBR: Record<keyof typeof en, string> = {
@@ -44,6 +48,10 @@ const ptBR: Record<keyof typeof en, string> = {
   send_rejected: 'Não deu para enviar a mensagem.',
   conversation_not_found: 'Esta conversa não existe.',
   read_rejected: 'Não deu para marcar a conversa como lida.',
+  crypto_unavailable: 'A criptografia ainda não está pronta neste dispositivo. Tente de novo daqui a pouco.',
+  backup_failed: 'Não deu para ligar o backup de chaves. Tente de novo.',
+  restore_failed: 'Essa chave de recuperação não funcionou. Confira e tente de novo.',
+  security_unavailable: 'O chat criptografado não está disponível neste modo.',
 };
 
 const es: Record<keyof typeof en, string> = {
@@ -68,6 +76,10 @@ const es: Record<keyof typeof en, string> = {
   send_rejected: 'No se pudo enviar el mensaje.',
   conversation_not_found: 'Esta conversación no existe.',
   read_rejected: 'No se pudo marcar la conversación como leída.',
+  crypto_unavailable: 'El cifrado aún no está listo en este dispositivo. Inténtalo de nuevo en un momento.',
+  backup_failed: 'No se pudo activar la copia de claves. Inténtalo de nuevo.',
+  restore_failed: 'Esa clave de recuperación no funcionó. Compruébala e inténtalo de nuevo.',
+  security_unavailable: 'El chat cifrado no está disponible en este modo.',
 };
 
 export const errors = { en, 'pt-BR': ptBR, es };

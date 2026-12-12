@@ -2,9 +2,10 @@ import { chat } from './chat';
 import { common } from './common';
 import { errors } from './errors';
 import { onboarding } from './onboarding';
+import { security } from './security';
 import { settings } from './settings';
 
-export const catalogs = { common, onboarding, chat, errors, settings };
+export const catalogs = { common, onboarding, chat, errors, settings, security };
 
 export type Namespace = keyof typeof catalogs;
 
