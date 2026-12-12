@@ -3,8 +3,8 @@ import type { MessagingServices } from '@/adapters/messaging-services';
 
 export type { MessagingServices } from '@/adapters/messaging-services';
 
-// Native keeps the demo adapter until the matrix-rust-sdk adapter lands; Metro picks `.web.ts` on web.
+/** Demo chat, used by tests and by any platform without a `.native.ts` or `.web.ts` seam. */
 export function createMessagingServices(userId: string): MessagingServices {
   const { messaging, controls, dispose } = createDemoMessaging(userId);
-  return { messaging, demo: controls, dispose };
+  return { messaging, security: null, keysPersist: false, notice: null, demo: controls, dispose };
 }

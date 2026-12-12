@@ -13,6 +13,6 @@ export function createMessagingServices(userId: string): MessagingServices {
   const account = webCredentials.peek();
   if (account?.session.userId !== userId) throw new Error('no_session');
   const options = { renewSession: renewStoredSession, persistent: false, wasmUrl: CRYPTO_WASM_URL };
-  const { messaging, destroy } = createMatrixMessaging(account.session, options);
-  return { messaging, demo: null, dispose: () => void destroy().catch(() => {}) };
+  const { messaging, security, destroy } = createMatrixMessaging(account.session, options);
+  return { messaging, security, keysPersist: false, notice: null, demo: null, dispose: () => void destroy().catch(() => {}) };
 }

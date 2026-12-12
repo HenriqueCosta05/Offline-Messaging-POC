@@ -26,11 +26,12 @@ describe('createMessagingServices (web)', () => {
   it('builds the Matrix adapter from the stored session, without demo controls', async () => {
     const destroy = vi.fn(async () => {});
     const messaging = { selfId: session.userId };
-    matrix.create.mockReturnValue({ messaging, destroy });
+    const security = { tag: 'security' };
+    matrix.create.mockReturnValue({ messaging, security, destroy });
     await webCredentials.save({ session, onboarded: true });
     const services = createMessagingServices(session.userId);
     expect(matrix.create).toHaveBeenCalledWith(session, { renewSession: renewStoredSession, persistent: false, wasmUrl: CRYPTO_WASM_URL });
-    expect(services).toMatchObject({ messaging, demo: null });
+    expect(services).toMatchObject({ messaging, security, keysPersist: false, notice: null, demo: null });
     services.dispose();
     expect(destroy).toHaveBeenCalledOnce();
   });
