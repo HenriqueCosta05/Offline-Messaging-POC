@@ -1,15 +1,9 @@
 import { Secret, type SecurityPort, type SecurityStatus } from '@offline/messaging-domain';
 
+import { SecurityFailure } from '../shared/security-failure';
 import type { SdkClient, SdkCrypto } from './sdk';
 
-export type SecurityFailureCode = 'crypto_unavailable' | 'backup_failed' | 'restore_failed';
-
-/** The message is the code only: no key or token ever reaches an error. */
-export class SecurityFailure extends Error {
-  constructor(readonly code: SecurityFailureCode) {
-    super(code);
-  }
-}
+export { SecurityFailure };
 
 /** Decodes a typed recovery key; lets the secret-storage callback hand the SDK the key bytes. */
 export type RecoveryKeyDecoder = (encoded: string) => Uint8Array<ArrayBuffer>;

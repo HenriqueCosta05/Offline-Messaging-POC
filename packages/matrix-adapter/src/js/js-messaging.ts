@@ -1,21 +1,20 @@
 import {
   MessagingFailure,
-  type ConnectionStatus,
   type Conversation,
   type ConversationId,
   type Message,
   type MessageDraft,
   type MessagePage,
-  type MessagingEvent,
   type MessagingListener,
   type MessagingPort,
 } from '@offline/messaging-domain';
 
+import { EventHub } from '../shared/event-hub';
 import { connectionFor, directRoomIds, toConversation, toMessage } from '../shared/mapping';
+import { backfill, pageBefore } from '../shared/paging';
 import type { SdkClient, SdkEvent, SdkRoom } from './sdk';
 import { coveredIds, eventToWire, roomToWire } from './wire';
 
-const MAX_PAGES = 10;
 const UNKNOWN_TOKEN = 'M_UNKNOWN_TOKEN';
 
 export type JsMessagingOptions = {
@@ -30,9 +29,7 @@ type SyncData = { error?: { errcode?: string } } | undefined;
 
 /** MessagingPort over matrix-js-sdk: classic `/sync`, `m.read` receipts, encrypted rooms. */
 export class JsMessaging implements MessagingPort {
-  private status: ConnectionStatus = 'reconnecting';
-  private readonly listeners = new Set<MessagingListener>();
-  private readonly reportedDelivered = new Set<string>();
+  private readonly hub = new EventHub();
   private readonly now: () => number;
 
   constructor(
@@ -48,14 +45,9 @@ export class JsMessaging implements MessagingPort {
     client.on('accountData', this.onAccountData);
   }
 
-  connectionStatus = () => this.status;
+  connectionStatus = () => this.hub.connectionStatus();
 
-  subscribe(listener: MessagingListener) {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  }
+  subscribe = (listener: MessagingListener) => this.hub.subscribe(listener);
 
   detach() {
     this.client.off('sync', this.onSync);
@@ -63,7 +55,7 @@ export class JsMessaging implements MessagingPort {
     this.client.off('Room.receipt', this.onReceipt);
     this.client.off('Event.decrypted', this.onDecrypted);
     this.client.off('accountData', this.onAccountData);
-    this.listeners.clear();
+    this.hub.clear();
   }
 
   async listConversations(): Promise<Conversation[]> {
@@ -76,10 +68,7 @@ export class JsMessaging implements MessagingPort {
     await this.options.ready;
     const room = this.roomOrFail(conversationId);
     await this.loadOlder(room, before, limit);
-    const all = this.messagesOf(room);
-    const end = before ? all.findIndex((message) => message.id === before) : all.length;
-    if (end < 0) return [];
-    return all.slice(Math.max(0, end - limit), end).reverse();
+    return pageBefore(this.messagesOf(room), before, limit);
   }
 
   async sendMessage(draft: MessageDraft): Promise<Message> {
@@ -111,18 +100,8 @@ export class JsMessaging implements MessagingPort {
     await Promise.all(failed.map((event) => this.client.decryptEventIfNeeded(event)));
   }
 
-  private emit(event: MessagingEvent) {
-    this.listeners.forEach((listener) => listener(event));
-  }
-
-  private setStatus(status: ConnectionStatus) {
-    if (status === this.status) return;
-    this.status = status;
-    this.emit({ type: 'connection_changed', status });
-  }
-
   private readonly onSync = (state: string, _previous: unknown, data: SyncData) => {
-    this.setStatus(connectionFor(state));
+    this.hub.setStatus(connectionFor(state));
     if (state === 'ERROR' && data?.error?.errcode === UNKNOWN_TOKEN) this.options.onTokenRejected?.();
   };
 
@@ -139,28 +118,22 @@ export class JsMessaging implements MessagingPort {
   private readonly onReceipt = (_event: SdkEvent, room: SdkRoom) => {
     if (room.getMyMembership() !== 'join') return;
     const covered = coveredIds(room, this.selfId);
-    for (const message of this.messagesOf(room)) this.reportDelivered(message, covered);
-    this.emit({ type: 'conversation_updated', conversation: this.conversationOf(room, this.directIds()) });
+    for (const message of this.messagesOf(room)) this.hub.reportDelivered(message, this.selfId, covered);
+    this.hub.emit({ type: 'conversation_updated', conversation: this.conversationOf(room, this.directIds()) });
   };
 
   private readonly onAccountData = (event: { getType(): string }) => {
     if (event.getType() !== 'm.direct') return;
     const direct = this.directIds();
-    this.joinedRooms().forEach((room) => this.emit({ type: 'conversation_updated', conversation: this.conversationOf(room, direct) }));
+    this.joinedRooms().forEach((room) => this.hub.emit({ type: 'conversation_updated', conversation: this.conversationOf(room, direct) }));
   };
-
-  private reportDelivered(message: Message, covered: Set<string>) {
-    if (message.senderId !== this.selfId || !covered.has(message.id) || this.reportedDelivered.has(message.id)) return;
-    this.reportedDelivered.add(message.id);
-    this.emit({ type: 'delivery_updated', conversationId: message.conversationId, messageId: message.id, clientId: message.clientId, status: 'delivered' });
-  }
 
   private publish(event: SdkEvent, room: SdkRoom) {
     if (room.getMyMembership() !== 'join') return;
     const message = toMessage(eventToWire(event), { selfId: this.selfId, covered: coveredIds(room, this.selfId) });
     if (!message) return;
-    this.emit({ type: 'message_received', message });
-    this.emit({ type: 'conversation_updated', conversation: this.conversationOf(room, this.directIds()) });
+    this.hub.emit({ type: 'message_received', message });
+    this.hub.emit({ type: 'conversation_updated', conversation: this.conversationOf(room, this.directIds()) });
   }
 
   private roomOrFail(id: ConversationId): SdkRoom {
@@ -190,13 +163,11 @@ export class JsMessaging implements MessagingPort {
   }
 
   /** Pages backwards (`/messages`) until `limit` messages older than `before` are in the timeline. */
-  private async loadOlder(room: SdkRoom, before: string | undefined, limit: number) {
-    for (let page = 0; page < MAX_PAGES; page += 1) {
-      const all = this.messagesOf(room);
-      const end = before ? all.findIndex((message) => message.id === before) : all.length;
-      const hasMore = room.getLiveTimeline().getPaginationToken('b') !== null;
-      if (end < 0 || end >= limit || !hasMore) return;
-      await this.client.scrollback(room, limit);
-    }
+  private loadOlder(room: SdkRoom, before: string | undefined, limit: number) {
+    return backfill(
+      { messages: () => this.messagesOf(room), hasMore: () => room.getLiveTimeline().getPaginationToken('b') !== null, fetchMore: () => this.client.scrollback(room, limit).then(() => {}) },
+      before,
+      limit,
+    );
   }
 }

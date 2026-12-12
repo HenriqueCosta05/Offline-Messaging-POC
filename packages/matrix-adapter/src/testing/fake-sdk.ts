@@ -28,6 +28,11 @@ export class FakeEvent implements SdkEvent {
   getContent: SdkEvent['getContent'] = () => ({ msgtype: this.init.msgtype ?? 'm.text', body: this.init.body ?? `body ${this.init.id}` });
   getTxnId = () => this.init.txnId;
   isDecryptionFailure = () => this.init.failedDecrypt ?? false;
+  /** The keys arrived: the same event now reads as plain text. */
+  decryptTo(body: string) {
+    this.init.failedDecrypt = false;
+    this.init.body = body;
+  }
 }
 
 export class FakeRoom implements SdkRoom {
