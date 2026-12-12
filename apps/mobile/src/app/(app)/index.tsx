@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Brand } from '@/constants/theme';
+import { Brand } from '@offline/ui';
 import { useOnboarding } from '@/state/use-onboarding';
 
 export default function HomeScreen() {

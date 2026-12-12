@@ -1,1 +1,11 @@
+export { AppStateProvider } from './app-state-provider';
+export { usePorts, type AppPorts } from './app-context';
 export { createExternalStore, type ExternalStore } from './external-store';
+export { createAppQueryClient } from './query-client';
+export { queryKeys } from './query-keys';
+export { useConnectionStatus } from './use-connection-status';
+export { useConversations } from './use-conversations';
+export { useMarkRead } from './use-mark-read';
+export { useMessages } from './use-messages';
+export { useSendMessage, type SendInput } from './use-send-message';
+export { useDraftText, useSearchText, useSelectedConversationId } from './ui-hooks';
