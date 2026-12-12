@@ -9,6 +9,7 @@ export type * from './ports/credential-store';
 export type * from './ports/onboarding-ports';
 export type * from './ports/permissions-port';
 export type * from './ports/provisioning-port';
+export type * from './ports/security-port';
 export { OnboardingFlow, type OnboardingState } from './application/onboarding-flow';
 export { canDeliver, transportFor, type ConnectionStatus } from './chat/connection';
 export {
@@ -17,6 +18,7 @@ export {
   type Conversation,
   type ConversationId,
   type ConversationKind,
+  type DecryptionState,
   type DeliveryStatus,
   type Message,
   type MessageDraft,

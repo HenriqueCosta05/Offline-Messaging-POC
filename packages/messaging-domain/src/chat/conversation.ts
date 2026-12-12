@@ -2,6 +2,8 @@ export type ConversationId = string;
 export type DeliveryStatus = 'pending' | 'sent' | 'delivered' | 'failed';
 export type Transport = 'mesh' | 'relay';
 export type ConversationKind = 'direct' | 'group';
+/** Absent means readable; `undecryptable` means the keys have not arrived yet. */
+export type DecryptionState = 'undecryptable';
 
 export type Message = {
   id: string;
@@ -12,6 +14,7 @@ export type Message = {
   deliveryStatus: DeliveryStatus;
   clientId: string;
   transport: Transport;
+  decryptionState?: DecryptionState;
 };
 
 export type Conversation = {
