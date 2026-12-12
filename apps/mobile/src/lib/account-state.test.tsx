@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useConversations, useDraftText } from '@offline/state';
+import { useConversations, useDraftText, useSecurityStatus } from '@offline/state';
 import { FakeMessagingPort } from '@offline/messaging-domain/testing';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,12 +7,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MessagingServices } from '@/adapters/create-messaging';
 import { AccountState } from '@/lib/account-state';
 import { useDemoControls } from '@/lib/demo-controls';
+import { useServicesInfo } from '@/lib/services-info';
 
 const createServices = (userId: string): MessagingServices => {
   const port = new FakeMessagingPort(userId);
   const original = port.listConversations.bind(port);
   port.listConversations = async () => (await original()).map((c) => ({ ...c, title: `${c.title} of ${userId}` }));
-  return { messaging: port, demo: null, dispose: vi.fn() };
+  return { messaging: port, security: null, keysPersist: true, notice: null, demo: null, dispose: vi.fn() };
 };
 
 type Seen = { chats: ReturnType<typeof useConversations>; draft: ReturnType<typeof useDraftText>; demo: ReturnType<typeof useDemoControls> };
@@ -72,5 +73,23 @@ describe('AccountState', () => {
     );
     expect(screen.getByText('login')).toBeTruthy();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('hands the screens the backend facts and the security port to the state tree', async () => {
+    const security = { getStatus: async () => ({ encryptionReady: true, deviceVerified: true, backupEnabled: true }), enableBackup: vi.fn(), restoreFromRecoveryKey: vi.fn() };
+    const make = (id: string): MessagingServices => ({ ...createServices(id), security, keysPersist: false, notice: 'encrypted_unavailable' });
+    const seen = { info: null as ReturnType<typeof useServicesInfo> | null, status: undefined as unknown };
+    function Probe() {
+      seen.info = useServicesInfo();
+      seen.status = useSecurityStatus().data;
+      return null;
+    }
+    render(
+      <AccountState userId="@ana:hq.local" create={make}>
+        <Probe />
+      </AccountState>,
+    );
+    expect(seen.info).toMatchObject({ keysPersist: false, notice: 'encrypted_unavailable' });
+    await waitFor(() => expect(seen.status).toMatchObject({ backupEnabled: true }));
   });
 });

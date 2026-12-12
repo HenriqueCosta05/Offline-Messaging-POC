@@ -27,3 +27,15 @@ export function toBubbleProps({ message, direction, position }: ThreadItem, loca
 
 export const newestIncomingId = (newestFirst: readonly Message[], selfId: string) =>
   newestFirst.find((message) => message.senderId !== selfId)?.id;
+
+type SecurityT = TypedTranslate<'security'>;
+
+/** Text for a message whose keys have not arrived; the action opens the security screen when there is one. */
+export function toUndecryptableProps({ message }: ThreadItem, locale: Locale, t: SecurityT, canOpenSecurity: boolean) {
+  return {
+    text: t('undecryptable.text'),
+    hint: t('undecryptable.hint'),
+    timeLabel: formatMessageTime(new Date(message.sentAt), { locale }),
+    ...(canOpenSecurity ? { actionLabel: t('undecryptable.action') } : {}),
+  };
+}

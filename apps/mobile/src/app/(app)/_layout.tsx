@@ -8,6 +8,7 @@ export default function AppLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="chat/[id]" options={{ headerShown: true }} />
       <Stack.Screen name="settings" options={{ headerShown: true }} />
+      <Stack.Screen name="security" options={{ headerShown: true }} />
     </Stack>
   );
 }

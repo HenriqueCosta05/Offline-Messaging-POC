@@ -47,7 +47,7 @@ describe('OnboardingProvider', () => {
 describe('sign out resets the account-keyed state', () => {
   const created: MessagingServices[] = [];
   const create = (userId: string): MessagingServices => {
-    const services = { messaging: new FakeMessagingPort(userId), demo: null, dispose: vi.fn() };
+    const services: MessagingServices = { messaging: new FakeMessagingPort(userId), security: null, keysPersist: true, notice: null, demo: null, dispose: vi.fn() };
     created.push(services);
     return services;
   };

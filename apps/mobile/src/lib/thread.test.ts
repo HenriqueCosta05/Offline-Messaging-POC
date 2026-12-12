@@ -2,7 +2,7 @@ import { createI18n } from '@offline/i18n';
 import type { Message } from '@offline/messaging-domain';
 import { describe, expect, it, vi } from 'vitest';
 
-import { newestIncomingId, toBubbleProps, toThreadItems } from '@/lib/thread';
+import { newestIncomingId, toBubbleProps, toThreadItems, toUndecryptableProps } from '@/lib/thread';
 
 // The UI barrel loads the safe-area module, which only parses under Metro.
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'div' }));
@@ -41,5 +41,17 @@ describe('newestIncomingId', () => {
   it('finds the newest message from someone else', () => {
     expect(newestIncomingId(newestFirst, 'me')).toBe('2');
     expect(newestIncomingId([at('1', 'me', 1)], 'me')).toBeUndefined();
+  });
+});
+
+describe('toUndecryptableProps', () => {
+  const i18n = createI18n({ locale: 'en' });
+  const t = i18n.getFixedT(null, 'security') as never;
+  const item = toThreadItems([at('9', 'ana', 5000, { decryptionState: 'undecryptable' })], 'me')[0];
+
+  it('explains the missing keys and offers the security screen only when it exists', () => {
+    const withAction = toUndecryptableProps(item, 'en', t, true);
+    expect(withAction).toMatchObject({ text: expect.stringContaining("can't be read"), actionLabel: 'Open security' });
+    expect(toUndecryptableProps(item, 'en', t, false)).not.toHaveProperty('actionLabel');
   });
 });

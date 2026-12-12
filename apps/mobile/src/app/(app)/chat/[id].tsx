@@ -1,13 +1,14 @@
 import { useLocale, useTranslation } from '@offline/i18n';
-import { useConnectionStatus, useConversations, useMarkRead, useMessages, usePorts, useSendMessage } from '@offline/state';
-import { Composer, ConnectionBanner, EmptyState, MessageBubble, useTheme } from '@offline/ui';
-import { Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useConnectionStatus, useConversations, useMarkRead, useMessages, usePorts, useSecurityStatus, useSendMessage } from '@offline/state';
+import { Composer, ConnectionBanner, EmptyState, EncryptionBadge, MessageBubble, UndecryptableBubble, useTheme } from '@offline/ui';
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { bannerFor } from '@/lib/connection-banner';
 import { singleParam } from '@/lib/route-params';
-import { newestIncomingId, toBubbleProps, toThreadItems } from '@/lib/thread';
+import { encryptionKindFor, isUndecryptable } from '@/lib/security-view';
+import { newestIncomingId, toBubbleProps, toThreadItems, toUndecryptableProps, type ThreadItem } from '@/lib/thread';
 import { useMarkReadWhenFocused } from '@/lib/use-mark-read-when-focused';
 
 function MissingConversation() {
@@ -15,9 +16,27 @@ function MissingConversation() {
   return <EmptyState title={t('title')} message={t('conversation_not_found')} />;
 }
 
+function ThreadBadge() {
+  const { t } = useTranslation('security');
+  const kind = encryptionKindFor(useSecurityStatus().data);
+  return kind ? <EncryptionBadge kind={kind} label={t(kind === 'encrypted' ? 'badge.encrypted' : 'badge.unverified')} /> : null;
+}
+
+type RowProps = { item: ThreadItem; onRetry: () => void };
+
+function ThreadRow({ item, onRetry }: RowProps) {
+  const { t } = useTranslation('chat');
+  const security = useTranslation('security').t;
+  const { locale } = useLocale();
+  const canOpenSecurity = Boolean(usePorts().security);
+  if (isUndecryptable(item.message)) {
+    return <UndecryptableBubble {...toUndecryptableProps(item, locale, security, canOpenSecurity)} onAction={() => router.push('/security')} />;
+  }
+  return <MessageBubble {...toBubbleProps(item, locale, t)} onRetry={onRetry} />;
+}
+
 function Thread({ conversationId }: { conversationId: string }) {
   const { t } = useTranslation('chat');
-  const { locale } = useLocale();
   const { colors } = useTheme();
   const { selfId } = usePorts().messaging;
   const conversations = useConversations();
@@ -33,13 +52,14 @@ function Thread({ conversationId }: { conversationId: string }) {
     <SafeAreaView edges={['bottom']} style={[styles.screen, { backgroundColor: colors.ground }]}>
       <Stack.Screen options={{ title }} />
       {banner ? <ConnectionBanner kind={banner.kind} label={t(banner.key)} /> : null}
+      <ThreadBadge />
       <FlatList
         inverted
         data={toThreadItems(list, selfId)}
         keyExtractor={(item) => item.message.clientId}
         onEndReached={() => messages.hasNextPage && !messages.isFetchingNextPage && void messages.fetchNextPage()}
         ListEmptyComponent={<EmptyState title={t('empty.messages')} message="" />}
-        renderItem={({ item }) => <MessageBubble {...toBubbleProps(item, locale, t)} onRetry={() => retry(item.message.clientId)} />}
+        renderItem={({ item }) => <ThreadRow item={item} onRetry={() => retry(item.message.clientId)} />}
       />
       <Composer label={t('composer.placeholder')} placeholder={t('composer.placeholder')} sendLabel={t('composer.send')} onSend={(body) => send({ conversationId, body })} />
     </SafeAreaView>

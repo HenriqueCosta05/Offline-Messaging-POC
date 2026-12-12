@@ -1,7 +1,7 @@
 import { SUPPORTED_LOCALES, useTranslation } from '@offline/i18n';
 import { useConnectionStatus } from '@offline/state';
 import { Button, useTheme } from '@offline/ui';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { useDemoControls } from '@/lib/demo-controls';
@@ -17,6 +17,16 @@ function Section({ title }: { title: string }) {
     <Text accessibilityRole="header" style={[type.headline, styles.section, { color: colors.textMuted }]}>
       {title}
     </Text>
+  );
+}
+
+function SecuritySection() {
+  const { t } = useTranslation('settings');
+  return (
+    <>
+      <Section title={t('security.title')} />
+      <Button variant="secondary" label={t('security.open')} onPress={() => router.push('/security')} />
+    </>
   );
 }
 
@@ -61,6 +71,7 @@ export default function SettingsScreen() {
       {SUPPORTED_LOCALES.map((option) => (
         <Button key={option} label={t(`language.name.${option}`)} variant={option === locale ? 'primary' : 'secondary'} onPress={() => void choose(option)} />
       ))}
+      <SecuritySection />
       <AccountSection />
       <DemoSection />
     </ScrollView>
