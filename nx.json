@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "defaultBase": "main",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/eslint.base.config.cjs",
+      "{workspaceRoot}/vitest.base.mts"
+    ]
+  },
+  "targetDefaults": {
+    "lint": { "cache": true, "inputs": ["default", "{workspaceRoot}/eslint.config.cjs"] },
+    "typecheck": { "cache": true, "inputs": ["default", "^default"] },
+    "test": { "cache": true, "inputs": ["default", "^default"] },
+    "build": { "cache": true, "dependsOn": ["^build"] }
+  }
+}
