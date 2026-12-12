@@ -1,4 +1,4 @@
-type ToggleSwitchProps = {
+export type ToggleSwitchProps = {
   title: string;
   value: boolean;
   disabled?: boolean;

@@ -26,7 +26,6 @@ function seedConversations(): Conversation[] {
 
 /** In-memory MessagingPort: zero latency, controllable clock, `emit()` for incoming events. */
 export class FakeMessagingPort implements MessagingPort {
-  readonly selfId = SELF_ID;
   readonly clock = new FakeClock();
   readonly sent: MessageDraft[] = [];
   readonly reads: Array<{ conversationId: ConversationId; upTo: string }> = [];
@@ -36,6 +35,8 @@ export class FakeMessagingPort implements MessagingPort {
   private readonly conversations = new Map(seedConversations().map((c) => [c.id, c]));
   private readonly messages: Message[] = [];
   private readonly listeners = new Set<MessagingListener>();
+
+  constructor(readonly selfId: string = SELF_ID) {}
 
   get listenerCount() {
     return this.listeners.size;

@@ -5,6 +5,11 @@ import { FakeClock, FakeMessagingPort, PEER_ID, SELF_ID } from './fake-messaging
 const draft = (clientId: string) => ({ conversationId: 'conv-ana', senderId: SELF_ID, body: 'hi', clientId });
 
 describe('FakeMessagingPort', () => {
+  it('acts as the given account, defaulting to the fixture user', () => {
+    expect(new FakeMessagingPort().selfId).toBe(SELF_ID);
+    expect(new FakeMessagingPort('@lia:hq.local').selfId).toBe('@lia:hq.local');
+  });
+
   it('lists seeded conversations', async () => {
     const port = new FakeMessagingPort();
     expect((await port.listConversations()).map((c) => c.id)).toEqual(['conv-ana', 'conv-crew']);
