@@ -1,3 +1,4 @@
 #!/bin/sh
 # Ativar uma vez por clone: git config core.hooksPath .githooks
-exec python scripts/quality_gate.py
+# Affected-only against HEAD keeps the hook fast; the PR workflow runs the full comparison.
+NX_BASE=HEAD COMPLEXITY_BASE=HEAD exec python scripts/quality_gate.py
