@@ -9,8 +9,10 @@ export type MatrixMessagingOptions = {
   /** Renews an expired session (the auth layer's `restore`) and persists the result. */
   renewSession: SessionRenewer;
   open?: OpenClient;
-  /** Crypto store in IndexedDB (default) or in memory, for runtimes without IndexedDB. */
+  /** Crypto store in IndexedDB (default) or in memory: use memory when the session itself is not persisted. */
   persistent?: boolean;
+  /** URL the browser loads the crypto .wasm from (see apps/mobile `copy-crypto-wasm`). */
+  wasmUrl?: string;
   timers?: Timers;
 };
 
@@ -26,7 +28,7 @@ export type MatrixMessaging = {
 /** One client per call: a caller makes one per account and stops it on sign-out. No module state. */
 export function createMatrixMessaging(session: AuthSession, options: MatrixMessagingOptions): MatrixMessaging {
   const holder = new KeyHolder();
-  const { client, start, decode } = (options.open ?? openSdkClient(options.persistent ?? true))(session, holder);
+  const { client, start, decode } = (options.open ?? openSdkClient({ persistent: options.persistent ?? true, wasmUrl: options.wasmUrl }))(session, holder);
   const timers = options.timers ?? realTimers;
   const keeper = new TokenKeeper(session, options.renewSession, (token) => client.setAccessToken(token), timers);
   const ready = start().then(() => keeper.start());
