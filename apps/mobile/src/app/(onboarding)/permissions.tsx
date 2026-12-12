@@ -1,34 +1,35 @@
+import { useTranslation } from '@offline/i18n';
+import { PERMISSION_KINDS } from '@offline/messaging-domain';
+import { Button, PermissionRow, StepFrame } from '@offline/ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-import { Button, PermissionRow, StepFrame } from '@offline/ui';
-import { PERMISSION_KINDS, type PermissionKind, type PermissionStatus } from '@offline/messaging-domain';
-import { PERMISSION_COPY, statusLabel } from '@/lib/onboarding-copy';
+import { canAsk, permissionKeys, statusKey } from '@/lib/permission-copy';
 import { useOnboardingFlow } from '@/state/onboarding-provider';
 import { useOnboarding } from '@/state/use-onboarding';
-
-const askable = (kind: PermissionKind, status: PermissionStatus) =>
-  status === 'undetermined' && !(Platform.OS === 'ios' && kind === 'nearby');
 
 export default function PermissionsScreen() {
   const { permissions } = useOnboarding();
   const flow = useOnboardingFlow();
+  const { t } = useTranslation('onboarding');
+  const common = useTranslation('common').t;
   useEffect(() => {
     flow.loadPermissions();
   }, [flow]);
   return (
-    <StepFrame step={3} kicker="3 de 3" railLabel="Etapa 3 de 3" title="O que o app pode usar" subtitle="Tudo é opcional. Dá para mudar depois nos Ajustes.">
+    <StepFrame step={3} kicker={t('step.kicker', { step: 3 })} railLabel={t('step.rail', { step: 3 })} title={t('permissions.title')} subtitle={t('permissions.subtitle')}>
       {PERMISSION_KINDS.map((kind) => (
         <PermissionRow
           key={kind}
-          {...PERMISSION_COPY[kind]}
-          actionLabel="Permitir"
-          status={statusLabel(permissions[kind], Platform.OS, kind)}
-          actionable={askable(kind, permissions[kind])}
+          title={t(permissionKeys(kind).title)}
+          reason={t(permissionKeys(kind).reason)}
+          actionLabel={common('allow')}
+          status={t(statusKey(permissions[kind], Platform.OS, kind))}
+          actionable={canAsk(permissions[kind], Platform.OS, kind)}
           onRequest={() => flow.requestPermission(kind)}
         />
       ))}
-      <Button label="Concluir" onPress={() => flow.finish()} />
+      <Button label={common('finish')} onPress={() => flow.finish()} />
     </StepFrame>
   );
 }
