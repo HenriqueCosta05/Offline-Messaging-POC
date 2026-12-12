@@ -1,0 +1,59 @@
+import { Secret, type AuthSession } from '@offline/messaging-domain';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const matrix = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock('@offline/matrix-adapter/js', () => ({ createMatrixMessaging: matrix.create }));
+vi.mock('@offline/matrix-adapter', () => ({ MatrixAuth: class {} }));
+
+const { createMessagingServices } = await import('@/adapters/create-messaging.web');
+const { renewStoredSession, webCredentials } = await import('@/adapters/credentials/web-credentials');
+
+const session: AuthSession = {
+  userId: '@lia:hq.local',
+  deviceId: 'D',
+  serverUrl: 'https://hq.local',
+  accessToken: Secret.of('tok'),
+  expiresAt: null,
+  renewal: null,
+};
+
+describe('createMessagingServices (web)', () => {
+  beforeEach(async () => {
+    matrix.create.mockReset();
+    await webCredentials.clear();
+  });
+
+  it('builds the Matrix adapter from the stored session, without demo controls', async () => {
+    const stop = vi.fn();
+    const messaging = { selfId: session.userId };
+    matrix.create.mockReturnValue({ messaging, stop });
+    await webCredentials.save({ session, onboarded: true });
+    const services = createMessagingServices(session.userId);
+    expect(matrix.create).toHaveBeenCalledWith(session, { renewSession: renewStoredSession });
+    expect(services).toMatchObject({ messaging, demo: null });
+    services.dispose();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it('refuses to build for an account that has no stored session', async () => {
+    expect(() => createMessagingServices(session.userId)).toThrow('no_session');
+    await webCredentials.save({ session, onboarded: true });
+    expect(() => createMessagingServices('@other:hq.local')).toThrow('no_session');
+  });
+});
+
+describe('renewStoredSession', () => {
+  it('stores the renewed session and keeps the onboarded flag', async () => {
+    await webCredentials.save({ session, onboarded: true });
+    const renewed = { ...session, accessToken: Secret.of('new') };
+    const auth = { restore: vi.fn(async () => renewed) };
+    await expect(renewStoredSession(session, auth as never)).resolves.toBe(renewed);
+    expect(webCredentials.peek()).toEqual({ session: renewed, onboarded: true });
+  });
+
+  it('defaults to not onboarded when nothing is stored', async () => {
+    await webCredentials.clear();
+    await renewStoredSession(session, { restore: async () => session } as never);
+    expect(webCredentials.peek()?.onboarded).toBe(false);
+  });
+});

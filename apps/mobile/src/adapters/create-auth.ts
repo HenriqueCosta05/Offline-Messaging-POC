@@ -3,8 +3,8 @@ import { Platform } from 'react-native';
 import { HttpProvisioning, MatrixAuth, type OAuthConfig, type ProvisioningConfig } from '@offline/matrix-adapter';
 import type { OnboardingPorts } from '@offline/messaging-domain';
 
-import { MemoryCredentialStore } from '@/adapters/credentials/memory-credential-store';
 import { SecureCredentialStore } from '@/adapters/credentials/secure-credential-store';
+import { webCredentials } from '@/adapters/credentials/web-credentials';
 import { pickCrypto } from '@/adapters/oauth/expo-crypto-like';
 import { createOAuthRuntime } from '@/adapters/oauth/expo-oauth-runtime';
 import { DemoPermissions } from '@/adapters/permissions/demo-permissions';
@@ -40,6 +40,6 @@ export function createAuthServices(config: AuthConfig): OnboardingPorts {
     auth: new MatrixAuth({ oauth: runtime && config.oauth ? { runtime, config: config.oauth } : null }),
     provisioning: config.provisioning ? new HttpProvisioning(config.provisioning) : null,
     permissions: web ? new DemoPermissions() : new ExpoPermissions(),
-    store: web ? new MemoryCredentialStore() : new SecureCredentialStore(),
+    store: web ? webCredentials : new SecureCredentialStore(),
   };
 }

@@ -1,10 +1,9 @@
-import type { MessagingPort } from '@offline/messaging-domain';
+import { createDemoMessaging } from '@/adapters/demo/demo-messaging';
+import type { MessagingServices } from '@/adapters/messaging-services';
 
-import { createDemoMessaging, type DemoControls } from '@/adapters/demo/demo-messaging';
+export type { MessagingServices } from '@/adapters/messaging-services';
 
-export type MessagingServices = { messaging: MessagingPort; demo: DemoControls | null; dispose: () => void };
-
-// Seam: the Matrix / mesh adapter replaces the demo here, with `demo: null`.
+// Native keeps the demo adapter until the matrix-rust-sdk adapter lands; Metro picks `.web.ts` on web.
 export function createMessagingServices(userId: string): MessagingServices {
   const { messaging, controls, dispose } = createDemoMessaging(userId);
   return { messaging, demo: controls, dispose };
