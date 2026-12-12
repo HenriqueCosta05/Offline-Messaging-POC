@@ -1,5 +1,8 @@
 const en = {
   title: 'Settings',
+  'account.title': 'Account',
+  'account.signed_in_as': 'Signed in as {{name}}',
+  'account.sign_out': 'Sign out',
   'language.title': 'Language',
   'language.name.en': 'English',
   'language.name.pt-BR': 'Português (Brasil)',
@@ -18,6 +21,9 @@ const en = {
 
 const ptBR: Record<keyof typeof en, string> = {
   title: 'Ajustes',
+  'account.title': 'Conta',
+  'account.signed_in_as': 'Conectado como {{name}}',
+  'account.sign_out': 'Sair',
   'language.title': 'Idioma',
   'language.name.en': 'English',
   'language.name.pt-BR': 'Português (Brasil)',
@@ -36,6 +42,9 @@ const ptBR: Record<keyof typeof en, string> = {
 
 const es: Record<keyof typeof en, string> = {
   title: 'Ajustes',
+  'account.title': 'Cuenta',
+  'account.signed_in_as': 'Sesión iniciada como {{name}}',
+  'account.sign_out': 'Cerrar sesión',
   'language.title': 'Idioma',
   'language.name.en': 'English',
   'language.name.pt-BR': 'Português (Brasil)',
