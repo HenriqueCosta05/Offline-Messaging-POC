@@ -1,4 +1,9 @@
 export * from './onboarding';
+export { Secret } from './auth/secret';
+export { parseAccount, serializeAccount } from './auth/account-codec';
+export type { AuthSession, SessionRenewal } from './auth/session';
+export { offers, type RegistrationState, type ServerInfo, type SignInKind, type SignInMethod } from './auth/server';
+export { codeOf, isTerminal, OnboardingFailure, type FailureDetail, type OnboardingErrorCode } from './auth/failure';
 export type * from './ports/auth-port';
 export type * from './ports/credential-store';
 export type * from './ports/onboarding-ports';
