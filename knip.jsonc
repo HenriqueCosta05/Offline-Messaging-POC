@@ -21,7 +21,7 @@
     // Vitest aliases load src/test/* stubs and react-native-web by string; nothing imports them.
     "packages/ui": { "entry": ["src/test/*.{ts,tsx}"], "project": ["src/**/*.{ts,tsx}"], "ignoreDependencies": ["react-native-web"] },
     // TODO(owner: 2.5a-2, 2.5b) remove each ignore when its adapter imports the SDK.
-    "packages/matrix-adapter": { "entry": ["src/testing/index.ts"], "project": ["src/**/*.ts"], "ignoreDependencies": ["matrix-js-sdk", "@unomed/react-native-matrix-sdk"] },
+    "packages/matrix-adapter": { "entry": ["src/testing/index.ts"], "project": ["src/**/*.ts"], "ignoreDependencies": ["@unomed/react-native-matrix-sdk"] },
     "packages/*": { "entry": ["src/testing/index.ts"], "project": ["src/**/*.ts"] },
     "tools/boundaries": { "project": ["src/**/*.ts"] }
   }
