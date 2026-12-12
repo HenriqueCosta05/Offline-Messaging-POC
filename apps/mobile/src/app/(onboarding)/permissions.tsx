@@ -1,5 +1,5 @@
 import { useTranslation } from '@offline/i18n';
-import { PERMISSION_KINDS } from '@offline/messaging-domain';
+import { PERMISSION_KINDS, STEP_COUNT } from '@offline/messaging-domain';
 import { Button, PermissionRow, StepFrame } from '@offline/ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -17,7 +17,7 @@ export default function PermissionsScreen() {
     flow.loadPermissions();
   }, [flow]);
   return (
-    <StepFrame step={3} kicker={t('step.kicker', { step: 3 })} railLabel={t('step.rail', { step: 3 })} title={t('permissions.title')} subtitle={t('permissions.subtitle')}>
+    <StepFrame step={4} total={STEP_COUNT} kicker={t('step.kicker', { step: 4 })} railLabel={t('step.rail', { step: 4 })} title={t('permissions.title')} subtitle={t('permissions.subtitle')}>
       {PERMISSION_KINDS.map((kind) => (
         <PermissionRow
           key={kind}

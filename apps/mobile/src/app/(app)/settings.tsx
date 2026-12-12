@@ -6,6 +6,8 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { useDemoControls } from '@/lib/demo-controls';
 import { useLanguage } from '@/lib/locale-provider';
+import { useOnboardingFlow } from '@/state/onboarding-provider';
+import { useOnboarding } from '@/state/use-onboarding';
 
 const CONNECTIONS = ['online', 'offline', 'mesh_only', 'reconnecting'] as const;
 
@@ -34,6 +36,20 @@ function DemoSection() {
   );
 }
 
+function AccountSection() {
+  const { t } = useTranslation('settings');
+  const flow = useOnboardingFlow();
+  const { userId } = useOnboarding();
+  const { colors, type } = useTheme();
+  return (
+    <>
+      <Section title={t('account.title')} />
+      <Text style={[type.body, { color: colors.text }]}>{t('account.signed_in_as', { name: userId ?? '' })}</Text>
+      <Button variant="destructive" label={t('account.sign_out')} onPress={() => void flow.signOut()} />
+    </>
+  );
+}
+
 export default function SettingsScreen() {
   const { t } = useTranslation('settings');
   const { colors } = useTheme();
@@ -45,6 +61,7 @@ export default function SettingsScreen() {
       {SUPPORTED_LOCALES.map((option) => (
         <Button key={option} label={t(`language.name.${option}`)} variant={option === locale ? 'primary' : 'secondary'} onPress={() => void choose(option)} />
       ))}
+      <AccountSection />
       <DemoSection />
     </ScrollView>
   );

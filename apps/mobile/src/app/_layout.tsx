@@ -17,7 +17,10 @@ import { useOnboarding } from '@/state/use-onboarding';
 SplashScreen.preventAutoHideAsync();
 
 // Composition root: the only place that picks concrete adapters for the ports.
-const createFlow = () => new OnboardingFlow(createAuthServices(readAuthConfig()));
+const createFlow = () => {
+  const config = readAuthConfig();
+  return new OnboardingFlow(createAuthServices(config), config.defaultServer);
+};
 
 function SystemTheme({ children }: { children: ReactNode }) {
   return <ThemeProvider scheme={useColorScheme() === 'dark' ? 'dark' : 'light'}>{children}</ThemeProvider>;

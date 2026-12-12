@@ -4,6 +4,9 @@ import { routeForStep } from '@/lib/onboarding-routes';
 
 describe('routeForStep', () => {
   it.each([
+    ['welcome', '/welcome'],
+    ['server', '/server'],
+    ['signin', '/signin'],
     ['phone', '/phone'],
     ['username', '/username'],
     ['permissions', '/permissions'],
