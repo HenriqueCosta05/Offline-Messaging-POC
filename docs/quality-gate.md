@@ -40,7 +40,7 @@ Each section says what the check catches, its threshold and why, how to run it a
 
 ### Ubiquitous language in the domain
 
-- **What it catches:** a Matrix-specific word inside `packages/messaging-domain/src`. The domain must stay neutral, because Matrix is [one implementation of the ports](architecture.md#matrix-is-one-implementation-of-the-domain-ports).
+- **What it catches:** a Matrix-specific word inside `packages/messaging-domain/src`. The domain must stay neutral, because Matrix is [one implementation of the ports](architecture.md#ports-and-adapters).
 - **Banned words:** `matrix`, `homeserver`, `localpart`, `@unomed` and `nio`. The match ignores case.
 - **Allowlist:** `scripts/domain-language.allowlist.json` lists identifiers that may stay for now. It has two: `homeserver` and `localpartOf`. This is tracked debt. Rename them to neutral terms, then empty the list.
 - **Run alone:** `python -m scripts.check_domain_language`
@@ -58,7 +58,7 @@ Each section says what the check catches, its threshold and why, how to run it a
 - **What it catches:** unused files, exports, types and dependencies in every npm workspace.
 - **Run alone:** `npm run knip`. The settings are in `knip.jsonc`.
 - **Fix:** delete the unused item. If an export is only used inside its own file, remove the `export` keyword.
-- **Ignores:** the `apps/mobile` workspace ignores 7 dependencies. Six are native modules that Expo links on its own, so no file imports them: `@unomed/react-native-matrix-sdk`, `expo-device`, `expo-glass-effect`, `expo-image`, `expo-status-bar` and `expo-web-browser`. This is tracked debt, owned by mobile. The seventh, `expo-updates`, is a false alarm from knip's Expo plugin. The root workspace also lists `eslint.complexity.config.cjs` as an entry file, because the complexity report loads it by path.
+- **Ignores:** the `apps/mobile` workspace ignores 6 dependencies. Five are native modules that Expo links on its own, so no file imports them: `@unomed/react-native-matrix-sdk`, `expo-device`, `expo-glass-effect`, `expo-image` and `expo-status-bar`. This is tracked debt, owned by mobile. The sixth, `expo-updates`, is a false alarm from knip's Expo plugin. knip also prints a hint that the `packages/matrix-adapter` entry pattern `src/testing/index.ts` matches no file. The hint does not fail the check. The root workspace also lists `eslint.complexity.config.cjs` as an entry file, because the complexity report loads it by path.
 
 ### Import rules in lint
 
@@ -72,6 +72,12 @@ These run inside the normal lint step, so they need no separate command.
 | `no-useless-path-segments` | packages, tools, mobile (ESLint) | Paths like `./a/../b` |
 
 Packages, tools and mobile use `eslint-plugin-import-x` with the settings in `eslint.base.config.cjs`. The web app uses oxlint, which has the first three rules but not `no-useless-path-segments`. Run it with `npx nx run <project>:lint`. To fix a failure, merge duplicate imports, shorten the path, or break the cycle as described above.
+
+## What the gate does not run
+
+- **Live Matrix tests.** `npx nx run matrix-adapter:test:live` needs two real accounts and `MATRIX_TEST_USER_A` / `MATRIX_TEST_USER_B`. It is opt-in. See [matrix.md](matrix.md#run-the-live-tests).
+- **Anything on a device.** The gate runs unit tests with fakes, lint and type checks. No iOS, Android or browser run is part of it.
+- **Docs.** No check lints prose or links in `docs/`. Check them by hand.
 
 ## Run it in CI
 
@@ -105,4 +111,4 @@ These are open on purpose. Do not read the gate as stronger than it is.
 - **A new file at complexity 8 to 10 passes.** The ratchet compares only against a base, and the hard limit is 10.
 - **Some duplication is not enforced.** At 4 lines and 35 tokens, jscpd would still flag the bodies of the `phone` and `username` onboarding screens and the permission-row variants.
 - **Python has no unused-code detector.** ruff `F401` and `F811` cover imports only. Bridge cycle detection sees `import x` and `from .x import y`, but not `from . import x`.
-- **Baselines are tracked debt.** There are 7 mobile dependency ignores in knip (6 native modules and 1 false alarm) and a 2-item domain allowlist. Both have an owner in a `TODO` comment or note. Each one should shrink, not grow.
+- **Baselines are tracked debt.** There are 6 mobile dependency ignores in knip (5 native modules and 1 false alarm) and a 2-item domain allowlist. Both have an owner in a `TODO` comment or note. Each one should shrink, not grow.
