@@ -23,7 +23,7 @@ const fieldColors = (colors: ColorTokens) => ({
   unfocusedPlaceholderColor: colors.textFaint,
 });
 
-export function TextField({ kind = 'text', multiline = false, ...props }: TextFieldProps) {
+export function TextField({ kind = 'text', multiline = false, secure = false, ...props }: TextFieldProps) {
   const { colors, scheme } = useTheme();
   const profile = keyboardProfile(kind);
   return (
@@ -33,6 +33,7 @@ export function TextField({ kind = 'text', multiline = false, ...props }: TextFi
           autoFocus={props.autoFocus}
           singleLine={!multiline}
           maxLines={multiline ? MAX_LINES : undefined}
+          visualTransformation={secure ? 'password' : 'none'}
           isError={Boolean(props.error)}
           colors={fieldColors(colors)}
           onValueChange={props.onChangeText}

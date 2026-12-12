@@ -7,6 +7,7 @@ export type TextFieldProps = {
   prefix?: string;
   error?: string | null;
   multiline?: boolean;
+  secure?: boolean;
   autoFocus?: boolean;
   onChangeText: (text: string) => void;
   onSubmit?: () => void;

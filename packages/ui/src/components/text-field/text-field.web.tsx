@@ -8,7 +8,7 @@ import type { TextFieldProps } from './types';
 
 const MULTILINE_MAX_HEIGHT = 120;
 
-export function TextField({ kind = 'text', multiline = false, ...props }: TextFieldProps) {
+export function TextField({ kind = 'text', multiline = false, secure = false, ...props }: TextFieldProps) {
   const { colors, type } = useTheme();
   const profile = keyboardProfile(kind);
   return (
@@ -23,6 +23,7 @@ export function TextField({ kind = 'text', multiline = false, ...props }: TextFi
         autoCapitalize={profile.autoCapitalize}
         autoCorrect={false}
         multiline={multiline}
+        secureTextEntry={secure}
         maxFontSizeMultiplier={MAX_FONT_SCALE}
         onChangeText={props.onChangeText}
         onSubmitEditing={props.onSubmit}

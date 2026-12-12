@@ -91,6 +91,7 @@ describe('keyboardProfile', () => {
     expect(keyboardProfile('username')).toMatchObject({ swift: 'ascii-capable', autoCapitalize: 'none', swiftCapitalize: 'never' });
     expect(keyboardProfile('search').swiftSubmit).toBe('search');
     expect(keyboardProfile('text').autoCapitalize).toBe('sentences');
+    expect(keyboardProfile('url')).toMatchObject({ rn: 'url', swift: 'url', compose: 'uri', autoCapitalize: 'none' });
   });
 });
 
