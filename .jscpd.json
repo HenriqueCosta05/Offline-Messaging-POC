@@ -1,0 +1,37 @@
+{
+  "path": [
+    "apps/bridge",
+    "apps/mobile/src",
+    "apps/web/src",
+    "packages",
+    "scripts",
+    "tools"
+  ],
+  "format": [
+    "python",
+    "typescript",
+    "tsx"
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "threshold": 0,
+  "reporters": [
+    "console"
+  ],
+  "gitignore": true,
+  "ignore": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/test_*.py",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/__generated__/**",
+    "**/*.generated.*",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "**/dist/**"
+  ],
+  "ignorePattern": [
+    "import[\\s\\S]*?from\\s+['\"][^'\"]+['\"];?"
+  ]
+}

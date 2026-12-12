@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "matrix-adapter",
+  "projectType": "library",
+  "sourceRoot": "packages/matrix-adapter/src",
+  "tags": ["type:adapter"],
+  "targets": {
+    "lint": { "executor": "nx:run-commands", "options": { "command": "eslint . --max-warnings=0", "cwd": "{projectRoot}" } },
+    "typecheck": { "executor": "nx:run-commands", "options": { "command": "tsc -p tsconfig.json", "cwd": "{projectRoot}" } },
+    "test": { "executor": "nx:run-commands", "options": { "command": "vitest run", "cwd": "{projectRoot}" } },
+    "test:coverage": { "executor": "nx:run-commands", "options": { "command": "vitest run --coverage", "cwd": "{projectRoot}" } }
+  }
+}

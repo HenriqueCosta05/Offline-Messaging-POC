@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    // Loaded by path from scripts/complexity_report.py (eslint -c), so no import references it.
+    ".": { "entry": ["eslint.complexity.config.cjs"] },
+    "apps/mobile": {
+      "entry": ["src/app/**/*.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"],
+      // BASELINE TODO(owner: mobile) = 6. Native modules are linked by Expo autolinking, not by imports:
+      // the Matrix SDK (now imported by packages/matrix-adapter) and expo-* not yet used in src/.
+      "ignoreDependencies": [
+        "@unomed/react-native-matrix-sdk", "expo-device", "expo-glass-effect",
+        "expo-image", "expo-status-bar", "expo-web-browser",
+        // False positive: knip's Expo plugin assumes expo-updates; app.json never enables it.
+        "expo-updates"
+      ]
+    },
+    "apps/web": { "project": ["src/**/*.{ts,tsx}"] },
+    "packages/*": { "entry": ["src/testing/index.ts"], "project": ["src/**/*.ts"] },
+    "tools/boundaries": { "project": ["src/**/*.ts"] }
+  }
+}

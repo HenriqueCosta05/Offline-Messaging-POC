@@ -1,6 +1,7 @@
 target-version = "py312"
 line-length = 120
-include = ["bridge/**/*.py", "scripts/**/*.py"]
+include = ["apps/bridge/**/*.py", "scripts/**/*.py"]
+src = ["apps"]
 
 [lint]
 select = ["E", "F", "W", "I", "N", "B", "SIM", "C90", "PLR0912", "PLR0913", "PLR0915"]

@@ -1,0 +1,4 @@
+{
+  "reason": "Matrix leftovers in messaging-domain, accepted until renamed to neutral terms (TODO owner: domain, 2 items).",
+  "identifiers": ["homeserver", "localpartOf"]
+}

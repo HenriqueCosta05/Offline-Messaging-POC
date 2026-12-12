@@ -1,3 +1,5 @@
+> Registro histórico, em português, de antes da migração para o Nx; os caminhos citados (`mobile/`, `bridge/`, `web/`) não existem mais.
+
 # Login Matrix e onboarding mobile — design
 
 Data: 2026-11-02 · Status: aguardando revisão do usuário

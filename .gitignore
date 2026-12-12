@@ -52,3 +52,6 @@ __pycache__/
 .coverage
 coverage/
 .ruff_cache/
+
+# nx
+.nx/

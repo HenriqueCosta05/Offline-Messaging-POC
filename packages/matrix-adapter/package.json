@@ -1,0 +1,11 @@
+{
+  "name": "@offline/matrix-adapter",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": { "@offline/messaging-domain": "*" },
+  "devDependencies": { "@unomed/react-native-matrix-sdk": "^0.10.2" }
+}
