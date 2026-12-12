@@ -4,7 +4,7 @@ import { createUiStore, withDraft } from './ui-store';
 
 describe('ui store', () => {
   it('starts empty', () => {
-    expect(createUiStore().snapshot()).toEqual({ selectedConversationId: null, drafts: {}, searchText: '' });
+    expect(createUiStore().snapshot()).toEqual({ selectedConversationId: null, drafts: {}, searchText: '', securityPromptDismissed: false });
   });
 
   it('sets and clears drafts per conversation', () => {

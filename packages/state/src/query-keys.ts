@@ -5,5 +5,6 @@ export const queryKeys = {
   conversations: () => ['messaging', 'conversations'] as const,
   messagesRoot: () => ['messaging', 'messages'] as const,
   messages: (conversationId: ConversationId) => ['messaging', 'messages', conversationId] as const,
+  securityStatus: () => ['security', 'status'] as const,
   connection: () => ['messaging', 'connection'] as const,
 };

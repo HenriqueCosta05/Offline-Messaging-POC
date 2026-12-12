@@ -8,4 +8,5 @@ export { useConversations } from './use-conversations';
 export { useMarkRead } from './use-mark-read';
 export { useMessages } from './use-messages';
 export { useSendMessage, type SendInput } from './use-send-message';
-export { useDraftText, useSearchText, useSelectedConversationId } from './ui-hooks';
+export { useEnableBackup, useRestoreFromRecoveryKey, useSecurityStatus } from './use-security';
+export { useDraftText, useSearchText, useSecurityPromptDismissed, useSelectedConversationId } from './ui-hooks';

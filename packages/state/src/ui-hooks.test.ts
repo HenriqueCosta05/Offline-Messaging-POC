@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { AppStateProvider } from './app-state-provider';
-import { useDraftText, useSearchText, useSelectedConversationId } from './ui-hooks';
+import { useDraftText, useSearchText, useSecurityPromptDismissed, useSelectedConversationId } from './ui-hooks';
 
 const ports = { messaging: new FakeMessagingPort() };
 const seen = { draft: '', setDraft: (_: string) => undefined, search: '', selected: null as string | null, setSelected: (_: string | null) => undefined, setSearch: (_: string) => undefined };
@@ -33,5 +33,24 @@ describe('ui hooks', () => {
     view.rerender(tree(false));
     view.rerender(tree(true));
     expect(seen).toMatchObject({ draft: 'hello', search: 'ana', selected: 'a' });
+  });
+});
+
+describe('useSecurityPromptDismissed', () => {
+  it('starts open, stays dismissed across unmounts and is per provider', () => {
+    const seenDismissed = { value: true, dismiss: () => undefined };
+    function Prompt() {
+      const [value, dismiss] = useSecurityPromptDismissed();
+      Object.assign(seenDismissed, { value, dismiss });
+      return null;
+    }
+    const mount = (visible: boolean) => createElement(AppStateProvider, { ports }, visible ? createElement(Prompt) : null);
+    const view = render(mount(true));
+    expect(seenDismissed.value).toBe(false);
+    act(() => seenDismissed.dismiss());
+    expect(seenDismissed.value).toBe(true);
+    view.rerender(mount(false));
+    view.rerender(mount(true));
+    expect(seenDismissed.value).toBe(true);
   });
 });

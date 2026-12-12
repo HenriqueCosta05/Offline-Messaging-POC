@@ -30,3 +30,10 @@ export function useSearchText() {
   const setText = useCallback((next: string) => store.set({ ...store.snapshot(), searchText: next }), [store]);
   return [text, setText] as const;
 }
+
+export function useSecurityPromptDismissed() {
+  const store = useUiStore();
+  const dismissed = useUiValue((state) => state.securityPromptDismissed);
+  const dismiss = useCallback(() => store.set({ ...store.snapshot(), securityPromptDismissed: true }), [store]);
+  return [dismissed, dismiss] as const;
+}
