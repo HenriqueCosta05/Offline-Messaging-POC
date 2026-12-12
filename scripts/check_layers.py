@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOMAIN_MODULES = ("bridge/protocol.py", "bridge/provisioning.py")
+DOMAIN_MODULES = ("apps/bridge/protocol.py", "apps/bridge/provisioning.py")
 FORBIDDEN = ("offline_protocol_sdk", "websockets", "nio", "aiohttp", "bridge.manager", "bridge.server",
              "bridge.__main__", "bridge.registrar", "bridge.phone_directory", "bridge.provision_http",
              "bridge.provision_config")
