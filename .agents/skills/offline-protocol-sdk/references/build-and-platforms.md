@@ -24,7 +24,7 @@ Tag `v0.35.1`, retrieved 2026-12-12. Repo: https://github.com/Offline-Protocol/o
 
 No wheel: Intel macOS, musl Linux (Alpine), glibc older than 2.34. There is no sdist, so pip finds nothing there. Build from source on those hosts.
 
-Our repo comments (`apps/bridge/manager.py`, README) say "no prebuilt wheel". That was true for older versions. It is wrong for v0.35.1. See `bridge-mismatches.md`.
+The repo no longer says "no prebuilt wheel". `apps/bridge/requirements-mesh.txt` pins `offline-protocol-sdk==0.35.1`. See `bridge-mismatches.md`.
 
 ## Build from source
 

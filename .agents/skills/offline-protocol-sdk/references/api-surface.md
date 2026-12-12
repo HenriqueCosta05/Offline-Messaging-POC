@@ -8,7 +8,7 @@ Tag `v0.35.1`, commit `533fc676ae3d88a75304d3c5ddde6fd911845103`. Retrieved 2026
 |---|---|---|
 | Address | `off1…` bech32m string from an Ed25519 key the SDK generates. Used as sender and recipient. | `docs/api-reference.md` (ProtocolConfig), `docs/identity-for-integrators.md` |
 | `profile` | Local storage slot. Never on the wire (unless username discovery is on). | `docs/identity-for-integrators.md` |
-| `app_label` | Cleartext app stamp on frames. Was `app_id` before 0.35. Routing only. | `docs/api-reference.md` lines on `app_label` |
+| `app_label` | Cleartext app stamp on frames. Was `app_id` before 0.35; v0.35.1 still accepts the old name as an alias with a `DeprecationWarning`. Routing only. | `docs/api-reference.md` lines on `app_label` |
 | Transport | BLE, Wi-Fi Direct, Internet (WebSocket relay), Reticulum, Nostr. DORS picks one. | `README.md` |
 | I/O-free engine | The Rust crates queue, route and encrypt. The platform layer opens sockets and radios. | `README.md` ("What you must implement") |
 
@@ -74,7 +74,7 @@ Source: `docs/api-reference.md` (Events), `crates/offline-protocol/src/events.rs
 | `message_sent` | `message_id`, `recipient`, `content`, `timestamp` |
 | `message_received` | `message_id`, `sender`, `recipient`, `content`, `hop_count`, `transport`, `timestamp`, `encrypted`, `content_type`, `app_id` |
 | `message_delivered` | `message_id`, `latency_ms`, `hop_count`, `transport` |
-| `message_failed` | `message_id`, `reason`, `next_retry_at` (API reference) / `retry_count` (RN README). Terminal per `docs/message-delivery.md`. |
+| `message_failed` | `message_id`, `reason`, `next_retry_at` (API reference) / `retry_count` (RN README). Terminal in both SDK docs. |
 | `message_deferred` | `message_id`, `reason`, `retry_count`, `next_retry_at`. Non-terminal. |
 | `message_retrying` | `message_id`, `recipient`, `retry_count`, `next_retry_at`. Non-terminal. |
 | `message_undeliverable` | `message_id`, `recipient`, `reason`. Non-terminal. May repeat. |
@@ -83,7 +83,7 @@ Source: `docs/api-reference.md` (Events), `crates/offline-protocol/src/events.rs
 | `identity_ready` | our address (`docs/api-reference.md`; exact field name UNVERIFIED) |
 | `transport_switched` | `from`, `to`, `reason` (RN README) |
 
-Doc conflict: `docs/api-reference.md` (MessageFailed) says non-terminal, emitted on each reschedule. `docs/message-delivery.md` line "After exhausting retries, the message permanently fails with MessageFailed" says terminal. The second matches the lifecycle diagram. UNVERIFIED which is current. Write a test against the real binding.
+`message_failed` is terminal in both `docs/api-reference.md` and `docs/message-delivery.md`. An earlier read of the API reference as non-terminal was wrong.
 
 ## Delivery semantics (docs/message-delivery.md)
 

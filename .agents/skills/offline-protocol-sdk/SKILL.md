@@ -30,7 +30,7 @@ Tauri: no binding is documented for Tauri. UNVERIFIED. The browser build needs a
 ## Core ideas
 
 - **Address, not username.** A device's identity is an `off1…` address derived from a key the SDK makes. Use it as `recipient`. A username or `profile` reaches nobody. Source: `docs/identity-for-integrators.md`.
-- **`app_label` / `appLabel`** is a cleartext routing stamp (`app_id` before 0.35). Never use it for auth.
+- **`app_label` / `appLabel`** is a cleartext routing stamp (`app_id` before 0.35; v0.35.1 still accepts `app_id` as an alias and warns with `DeprecationWarning`). Never use it for auth.
 - **`profile`** only selects the local storage slot. It is not on the wire.
 - **Encryption** is MLS (RFC 9420), on by default, and fail-closed (`requireEncryption` defaults true in the RN docs).
 - **State** persists. Python needs an explicit `state_root` that the uninstaller removes.
@@ -68,7 +68,7 @@ Events (JSON, `type` tag in snake_case): `message_sent`, `message_received`, `me
 | `message_delivered` | ACK received | delivered |
 | `message_failed` | retries exhausted or outbox full (terminal per `docs/message-delivery.md`) | failed |
 
-The SDK docs disagree on `message_failed`. `docs/api-reference.md` calls it non-terminal. `docs/message-delivery.md` and the lifecycle diagram call it terminal. Treat it as terminal and confirm with a test (UNVERIFIED).
+`message_failed` is terminal in both `docs/api-reference.md` and `docs/message-delivery.md`. The bridge maps it to `failed`.
 
 ## Hardware limits
 

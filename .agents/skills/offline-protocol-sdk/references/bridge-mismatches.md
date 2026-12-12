@@ -1,71 +1,43 @@
 # Mismatches: apps/bridge vs the real SDK (v0.35.1)
 
-Read-only review on 2026-12-12 of `apps/bridge/manager.py` (139 lines), `apps/bridge/protocol.py`, `apps/bridge/requirements.txt` and `README.md` ("Use the real mesh") in the worktree. SDK evidence: tag `v0.35.1`, commit `533fc676ae3d88a75304d3c5ddde6fd911845103`, https://github.com/Offline-Protocol/offline-protocol-sdk. I did not run the SDK. Items marked UNVERIFIED need a run.
+First review: 2026-12-12, read-only, of the bridge before the Phase 2.5c fixes. SDK evidence: tag `v0.35.1`, commit `533fc676ae3d88a75304d3c5ddde6fd911845103`, https://github.com/Offline-Protocol/offline-protocol-sdk.
 
-Ordered by impact.
+Each finding now has a verdict. **Confirmed** means the finding was right. **Partial** means it was right in part. **Wrong** means it was not a defect. The fix status is checked against the current `apps/bridge/`. Nothing here was run against a real mesh.
 
-## 1. `ProtocolConfig(app_id=…)` is the old name (breaks at construction)
+| # | Finding | Verdict | Status in the bridge |
+|---|---|---|---|
+| 1 | `app_id=` breaks at construction | **Wrong** | v0.35.1 accepts `app_id` as an alias and warns with `DeprecationWarning`. It never raised `TypeError`. The bridge now passes `app_label` (flag `--app-label`, alias `--app-id`). |
+| 2 | Identity is `profile`, not the `off1` address | **Confirmed** | Fixed. The identity frame carries `pm.local_address`, or the `identity_ready` address. |
+| 3 | Recipient must be an `off1` address | **Confirmed** | Fixed. The bridge answers `invalid_recipient` for anything else, except under `--fake`. |
+| 4 | Non-terminal events reported as failures | **Partial** | `message_undeliverable`, `message_deferred` and `message_retrying` were wrong as `failed` and now map to `pending`. The advice to keep `message_failed` terminal was right. Both SDK docs call it terminal. |
+| 5 | Pending TTL of 60 s | **Confirmed** | Fixed. The default is the SDK's 24 h. Set `--pending-ttl-ms` to change it. |
+| 6 | `require_encryption` not set | **Confirmed** | Fixed. It is set to true. `--no-require-encryption` turns it off for loopback demos. |
+| 7 | Race when mapping client ids | **Confirmed** | Fixed with a lock. Events that fire inside `send_message` wait until the id mapping exists. |
+| 8 | Stale "no prebuilt wheel" and uniffi advice | **Confirmed** | Fixed in `README.md`. `requirements-mesh.txt` pins `offline-protocol-sdk==0.35.1`. The SDK builds with uniffi 0.32.2, not 0.30.0. |
+| 9 | Missing event coverage | **Partial** | `identity_ready` is now handled. `transport_switched` and `message_sent` are still ignored on purpose. The `message_received` frame still drops `encrypted`, `hop_count` and `transport`. |
+| 10 | `get_peers` has no SDK call | **Wrong** | `get_peers` never reaches the SDK. `BrowserHub` in `server.py` answers it from its own peer snapshot. |
 
-`manager.py:82` passes `app_id=self._app_id`. Since 0.35 the field is `app_label` (`docs/api-reference.md`: "`app_label`: App label (required; `app_id` before 0.35)"; `bindings/python/README.md` example uses `app_label=`). Against v0.35.1 this is expected to raise a `TypeError` (unknown keyword). UNVERIFIED at runtime. Fix: pass `app_label=`, and pin the SDK version.
+## Wheels
 
-## 2. Our identity is `profile`, the SDK identity is the `off1…` address
+v0.35.1 publishes wheels for macOS arm64 (macOS 14+), Linux x86_64 and aarch64 (glibc 2.34+) and Windows x86_64, on Python 3.10+. Sources: `bindings/python/README.md`, `docs/python-distribution.md`. Intel macOS, musl Linux and older glibc have no wheel and no sdist.
 
-`manager.py:105` emits `{"type": "identity", "address": self._profile}`. The SDK says the address (`pm.local_address`, or the `identity_ready` event) is the identity, and that `profile` "never leaves the device" (`docs/api-reference.md` ProtocolConfig; `docs/identity-for-integrators.md`). A peer cannot reach us with `profile`. Fix: emit `pm.local_address` (or react to `identity_ready`). Map our phone or Matrix id to the `off1…` address in our own directory.
+## What matched from the start
 
-## 3. Recipient must be an `off1…` address
-
-`SdkMesh.send(id, to, content)` passes `to` straight to `send_message`. The SDK warns "a username reaches nobody" (`bindings/python/README.md` Quick Start). `to` must come from `neighbor_discovered.peer_id` or a stored address. Validate it in the bridge (reject non-`off1` strings) before calling the SDK.
-
-## 4. Non-terminal events are reported as failures
-
-`translate()` maps `message_failed` and `message_undeliverable` to `delivery_status: failed` (`manager.py:36-42`). Per `docs/message-delivery.md`, `message_undeliverable` is non-terminal: the message is parked and re-driven, and it can fire many times. Also `message_deferred` and `message_retrying` are non-terminal. Mapping undeliverable to `failed` will show a failure for a message that later delivers. Fix: map undeliverable, deferred and retrying to a "sending/offline" status, keep `message_failed` as terminal (but see the doc conflict in `api-surface.md`), and add a test.
-
-## 5. Pending TTL of 60 s defeats offline-first
-
-`manager.py:96` sets `pending_ttl_ms=60_000`. The SDK default is 24 h (`bindings/python/README.md`: "86_400_000 # 24 h — matches the SDK default"). A recipient out of range for over a minute loses the queued message. Choose a TTL on purpose. UNVERIFIED what the SDK does at expiry (likely `message_failed`).
-
-## 6. `require_encryption` is not set
-
-The Python README sets `require_encryption=False` explicitly. The RN docs say the default is `true` (fail-closed). `manager.py` omits it, so the default applies. Confirm the Python default and set it explicitly. UNVERIFIED.
-
-## 7. Race when mapping client ids
-
-`send()` stores `_client_ids[sdk_id] = id` after `send_message` returns (`manager.py:112-114`). Events arrive on another thread and can fire before the dict write. The fallback sends the SDK id as the client id, so the bubble never updates. Fix: store the mapping before any event can arrive, or key a lock around send and lookup. UNVERIFIED how fast the first event arrives.
-
-## 8. Stale "no prebuilt wheel" advice
-
-- `manager.py:67` comment and `README.md` lines 74-80 say there is no prebuilt wheel. v0.35.1 publishes wheels for macOS arm64 (macOS 14+), Linux x86_64 and aarch64 (glibc 2.34+) and Windows x86_64 on Python 3.10+ (`bindings/python/README.md`, `docs/python-distribution.md`).
-- `README.md:76` says `cargo install uniffi --version 0.30.0`. The SDK pins `0.32.2` (`README.md` Prerequisites).
-- `apps/bridge/requirements.txt` does not list `offline-protocol-sdk`. Add it with a pinned version for hosts that have a wheel.
-
-## 9. Missing event coverage
-
-- `neighbor_discovered` uses `rssi` only if it is `int` (fine, field is `Option<i16>`).
-- `neighbor_lost` is handled. OK.
-- Not handled: `transport_switched`, `identity_ready`, `message_sent`. Add `identity_ready`.
-- `message_received` frame ignores `encrypted`, `hop_count` and `transport`. Keep them if the UI shows them.
-
-## 10. Frame shape
-
-`protocol.py` accepts `send_message` and `get_peers` only. `get_peers` has no matching SDK call in `SdkMesh` (the `MeshPort` protocol has `start`, `send`, `stop`). Check `server.py` for how it answers (not read in detail). UNVERIFIED.
-
-## What matches
-
-- `ProtocolManager(config, event_handler=…, state_root=…)` and `async with`/`__aenter__`: matches the README.
-- `pm.internet.configure(server_url=…)` then `await pm.internet.start()`: matches.
-- `send_message` is synchronous: matches ("synchronous in the SDK").
-- Event handler gets a dict with a `type` key: matches `protocol_manager.py` (`json.loads` in `_EventCallbackImpl.on_event`).
-- Handing events to asyncio with `run_coroutine_threadsafe`: right pattern.
+- `ProtocolManager(config, event_handler=…, state_root=…)` and `async with`/`__aenter__`.
+- `pm.internet.configure(server_url=…)` then `await pm.internet.start()`.
+- `send_message` is synchronous in the SDK.
+- The event handler gets a dict with a `type` key.
+- Handing events to asyncio with `run_coroutine_threadsafe`.
 
 ## Mapping to our ports
 
 | Our port or frame | SDK |
 |---|---|
 | `MeshPort.start(on_event)` | `ProtocolManager(...)` + `__aenter__` + transport start |
-| `MeshPort.send(id, to, content)` | `pm.send_message(recipient, content)`, returns SDK message id |
+| `MeshPort.send(id, to, content)` | `pm.send_message(recipient, content)`, returns the SDK message id |
 | frame `identity` | `pm.local_address` / `identity_ready` |
 | frame `neighbor_discovered` | event `neighbor_discovered` (`peer_id`, `transport`, `rssi`) |
 | frame `neighbor_lost` | event `neighbor_lost` (`peer_id`) |
 | frame `message_received` | event `message_received` |
-| frame `delivery_status` | events `message_delivered`, `message_failed`, and the non-terminal ones |
-| `MessagingPort` (`packages/messaging-domain/src/ports`) | Not the mesh directly. A mesh adapter implements it over the bridge WebSocket. `DeliveryStatus` comes from the table above. |
+| frame `delivery_status` | `message_delivered` is delivered, `message_failed` is failed, the non-terminal events are pending |
+| `MessagingPort` (`packages/messaging-domain/src/ports`) | Not the mesh directly. A mesh adapter would implement it over the bridge WebSocket. No such adapter exists yet. |

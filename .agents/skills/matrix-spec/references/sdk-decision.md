@@ -2,6 +2,10 @@
 
 Retrieved 2026-12-12. Sources are linked per row. Anything not verified is marked UNVERIFIED.
 
+## Status
+
+Decided by the user on 2026-12-12: E2EE on every target, with two adapters behind one pair of ports. matrix-js-sdk 45.2.0 serves web and Tauri with classic `/sync`. `@unomed/react-native-matrix-sdk` serves iOS and Android with sliding sync. The text below is the evidence behind that. Nothing has run on a device yet.
+
 ## Recommendation
 
 **Do not look for one SDK for all targets. Put a `MatrixPort` in `packages/messaging-domain` and write two adapters.**
