@@ -53,10 +53,10 @@
     "vitest": "^5.1.0"
   },
   "scripts": {
-    "start": "expo start",
+    "start": "node scripts/copy-crypto-wasm.mjs && expo start",
     "android": "expo run:android",
     "ios": "expo start --dev-client",
-    "web": "expo start --web",
+    "web": "node scripts/copy-crypto-wasm.mjs && expo start --web",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

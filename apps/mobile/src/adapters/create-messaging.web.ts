@@ -5,10 +5,14 @@ import type { MessagingServices } from '@/adapters/messaging-services';
 
 export type { MessagingServices } from '@/adapters/messaging-services';
 
-/** Web and Tauri chat over matrix-js-sdk; `.web.ts` wins over `create-messaging.ts` in Metro. */
+// Served from `public/` (scripts/copy-crypto-wasm.mjs); root-relative, so dev, export and Tauri agree.
+export const CRYPTO_WASM_URL = '/matrix-crypto/matrix_sdk_crypto_wasm_bg.wasm';
+
+/** Web and Tauri chat over matrix-js-sdk. Memory-only session, so a memory crypto store that sign-out deletes. */
 export function createMessagingServices(userId: string): MessagingServices {
   const account = webCredentials.peek();
   if (account?.session.userId !== userId) throw new Error('no_session');
-  const { messaging, stop } = createMatrixMessaging(account.session, { renewSession: renewStoredSession });
-  return { messaging, demo: null, dispose: stop };
+  const options = { renewSession: renewStoredSession, persistent: false, wasmUrl: CRYPTO_WASM_URL };
+  const { messaging, destroy } = createMatrixMessaging(account.session, options);
+  return { messaging, demo: null, dispose: () => void destroy().catch(() => {}) };
 }

@@ -5,7 +5,7 @@ const matrix = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock('@offline/matrix-adapter/js', () => ({ createMatrixMessaging: matrix.create }));
 vi.mock('@offline/matrix-adapter', () => ({ MatrixAuth: class {} }));
 
-const { createMessagingServices } = await import('@/adapters/create-messaging.web');
+const { createMessagingServices, CRYPTO_WASM_URL } = await import('@/adapters/create-messaging.web');
 const { renewStoredSession, webCredentials } = await import('@/adapters/credentials/web-credentials');
 
 const session: AuthSession = {
@@ -24,15 +24,22 @@ describe('createMessagingServices (web)', () => {
   });
 
   it('builds the Matrix adapter from the stored session, without demo controls', async () => {
-    const stop = vi.fn();
+    const destroy = vi.fn(async () => {});
     const messaging = { selfId: session.userId };
-    matrix.create.mockReturnValue({ messaging, stop });
+    matrix.create.mockReturnValue({ messaging, destroy });
     await webCredentials.save({ session, onboarded: true });
     const services = createMessagingServices(session.userId);
-    expect(matrix.create).toHaveBeenCalledWith(session, { renewSession: renewStoredSession });
+    expect(matrix.create).toHaveBeenCalledWith(session, { renewSession: renewStoredSession, persistent: false, wasmUrl: CRYPTO_WASM_URL });
     expect(services).toMatchObject({ messaging, demo: null });
     services.dispose();
-    expect(stop).toHaveBeenCalledOnce();
+    expect(destroy).toHaveBeenCalledOnce();
+  });
+
+  it('does not throw when deleting the crypto store fails on sign-out', async () => {
+    matrix.create.mockReturnValue({ messaging: {}, destroy: async () => Promise.reject(new Error('idb')) });
+    await webCredentials.save({ session, onboarded: true });
+    expect(() => createMessagingServices(session.userId).dispose()).not.toThrow();
+    await Promise.resolve();
   });
 
   it('refuses to build for an account that has no stored session', async () => {
