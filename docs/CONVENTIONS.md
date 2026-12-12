@@ -1,84 +1,108 @@
-# Convenções do projeto
+# Project conventions
 
-Este documento é a fonte das regras que o quality gate aplica e do vocabulário de domínio. Explicações longas que não cabem num comentário de 2 linhas moram aqui ou em outro arquivo de `docs/`.
+This file is the source of the rules the quality gate enforces and of the domain vocabulary. Long explanations that do not fit in a 2-line comment live here or in another file under `docs/`. For the monorepo map, see [architecture.md](architecture.md).
 
 ## Quality gate
 
-Um comando roda tudo e sai com código ≠ 0 se qualquer check falhar:
+One command runs every check. It exits with a non-zero code if any check fails:
 
 ```bash
 python scripts/quality_gate.py
 ```
 
-Ative o hook uma vez por clone para o gate rodar antes de cada commit:
+Turn on the hook once per clone. The gate then runs before every commit:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-| Regra | bridge/ e scripts/ (Python) | web/ (TS) | mobile/ (TS) |
+| Rule | `apps/bridge/` and `scripts/` (Python) | `apps/web/` (TS) | `apps/mobile/` and `packages/*` (TS) |
 |---|---|---|---|
-| Complexidade ciclomática ≤ 10 | ruff `C901` (`ruff.toml`) | oxlint `complexity` (`.oxlintrc.json`) | ESLint `complexity` (`eslint.config.js`) |
-| Clean code | ruff `N`, `B`, `SIM`, `PLR0912/0913/0915` (máx. 4 argumentos, 10 branches, 40 statements) | `max-params 4`, `max-depth 3`, `max-lines-per-function 40`, `no-nested-ternary` | idem |
-| Camadas DDD | `scripts/check_layers.py` | revisão | ESLint `no-restricted-imports` por camada (`eslint.config.js`) |
-| Tipos | — | `npm run typecheck` (fora do gate) | `npm run typecheck` (`tsc --noEmit`) |
-| Testes | pytest + cobertura de linhas e branches ≥ 80% | vitest + cobertura v8 ≥ 80% | vitest + cobertura v8 ≥ 80% nas camadas de lógica |
-| Comentários ≤ 2 linhas | `scripts/check_comments.py` | idem | idem |
+| Cyclomatic complexity ≤ 10 | ruff `C901` (`ruff.toml`) | oxlint `complexity` (`apps/web/.oxlintrc.json`) | ESLint `complexity` (`eslint.base.config.cjs`) |
+| Clean code | ruff `N`, `B`, `SIM`, `PLR0912/0913/0915` (max 4 arguments, 10 branches, 40 statements) | `max-params 4`, `max-depth 3`, `max-lines-per-function 40`, `no-nested-ternary` | same rules, from `eslint.base.config.cjs` |
+| DDD layers | `scripts/check_layers.py` | review | Nx `@nx/enforce-module-boundaries` between projects; ESLint `no-restricted-imports` per folder in `apps/mobile/eslint.config.js` |
+| Types | — | `npm run typecheck` (outside the gate) | `tsc --noEmit` |
+| Tests | pytest with line and branch coverage ≥ 80% | vitest with v8 coverage ≥ 80% | vitest with v8 coverage ≥ 80% (`vitest.base.mts`) |
+| Comments ≤ 2 lines | `scripts/check_comments.py` | same | same |
 
-No mobile a cobertura mede `domain/`, `ports/`, `application/`, `adapters/`, `state/` e `lib/`. Telas (`app/`) e componentes precisam de um renderer nativo, então ficam fora; por isso a lógica não mora neles.
+In the mobile app, coverage measures `adapters/`, `state/` and `lib/`. Screens (`app/`) and components need a native renderer, so they stay out. That is why logic does not live in them.
 
-O web usa oxlint em vez de ESLint porque `typescript-eslint` ainda não suporta TypeScript 7.
+The web app uses oxlint instead of ESLint because `typescript-eslint` does not support TypeScript 7 yet. This also means the Nx module-boundary rule does not run on `apps/web`.
 
-Arquivos de teste podem ter funções longas (blocos `describe`), mas seguem as demais regras.
+Test files may have long functions (`describe` blocks). They follow every other rule.
 
-## Comentários
+### Pull-request checks
 
-- Um bloco é uma sequência de linhas de comentário consecutivas. Blocos e docstrings têm no máximo 2 linhas.
-- O comentário explica o porquê; o nome da função e das variáveis explica o quê.
-- Precisa de mais? Escreva em `docs/` e aponte com uma linha: `# Ver docs/CONVENTIONS.md#camadas.`
+Six more checks run in the same gate. Details, commands and fixes are in [quality-gate.md](quality-gate.md).
+
+| Check | Rule |
+|---|---|
+| PR complexity report | Fails above 10, or when a file already above 7 on the base gets worse |
+| Nx tag check | Every Nx project has a `scope:` or `type:` tag |
+| Import cycles | No cycle inside a project |
+| Domain vocabulary | No Matrix terms in `packages/messaging-domain/src`, except the allowlist |
+| Duplicate code (jscpd) | No block of 5 lines and 50 tokens or more is copied |
+| Unused code (knip) | No unused files, exports, types or dependencies in TypeScript |
+
+Lint also rejects duplicate, cyclic and self imports. CI runs the gate as the required check `Quality gate`. Known gaps are listed in [quality-gate.md](quality-gate.md#known-gaps).
+
+## Comments
+
+<a id="comentários"></a>
+
+- A block is a run of consecutive comment lines. Blocks and docstrings have at most 2 lines.
+- The comment explains why. The names of functions and variables explain what.
+- Need more room? Write it in `docs/` and point to it in one line: `# See docs/CONVENTIONS.md#layers.`
 
 ## Clean code
 
-Aplique a skill `clean-code`: nomes que revelam intenção, funções pequenas com uma responsabilidade, guard clauses no lugar de `if` aninhado, sem códigos de erro mágicos. Os limites numéricos acima são o piso automático; a revisão cobre o resto.
+Apply the `clean-code` skill: names that reveal intent, small functions with one job, guard clauses instead of nested `if`, no magic error codes. The numeric limits above are the automatic floor. Review covers the rest.
 
-## Camadas
+## Layers
 
-Cada módulo pertence a uma camada. Dependências só apontam para dentro.
+<a id="camadas"></a>
+
+Each module belongs to one layer. Dependencies point inward only.
 
 ```
-adaptadores (SDK, WebSocket, Matrix, CLI) ──▶ portas (Protocols) ──▶ domínio (regras puras)
+adapters (SDK, WebSocket, Matrix, CLI) ──▶ ports (Protocols) ──▶ domain (pure rules)
 ```
 
-| Camada | Pode importar | Módulos atuais |
+### Bridge (Python)
+
+| Layer | May import | Current modules |
 |---|---|---|
-| Domínio + portas | stdlib, outros módulos de domínio | `bridge/protocol.py` (`MeshPort`, validação de frames), `bridge/provisioning.py` (`Registrar`, `PhoneDirectory`, regras de conta) |
-| Adaptadores | domínio, portas, bibliotecas externas | `bridge/manager.py` (SDK), `bridge/server.py` (WebSocket), `bridge/registrar.py`, `bridge/phone_directory.py`, `bridge/provision_http.py` |
-| Composição | tudo | `bridge/__main__.py`, `bridge/provision_config.py` |
+| Domain + ports | stdlib, other domain modules | `apps/bridge/protocol.py` (`MeshPort`, frame validation), `apps/bridge/provisioning.py` (`Registrar`, `PhoneDirectory`, account rules) |
+| Adapters | domain, ports, external libraries | `apps/bridge/manager.py` (SDK), `apps/bridge/server.py` (WebSocket), `apps/bridge/registrar.py`, `apps/bridge/phone_directory.py`, `apps/bridge/provision_http.py` |
+| Composition | everything | `apps/bridge/__main__.py`, `apps/bridge/provision_config.py` |
 
-Um módulo novo de domínio entra em `DOMAIN_MODULES` em `scripts/check_layers.py`. O check falha se ele importar `offline_protocol_sdk`, `websockets`, `nio`, `aiohttp` ou um adaptador.
+A new domain module goes into `DOMAIN_MODULES` in `scripts/check_layers.py`. The check fails if that module imports `offline_protocol_sdk`, `websockets`, `nio`, `aiohttp` or an adapter.
 
 ### Mobile
 
-A camada é a pasta em `mobile/src/`. O ESLint falha quando um import sai do que a tabela permite; testes (`*.test.ts[x]`) são isentos. Detalhes e fluxo de dados: `docs/mobile-architecture.md`.
+Inside `apps/mobile/src/`, the folder is the layer. ESLint fails when an import leaves what the table allows. Test files (`*.test.ts[x]`) are exempt. Details and data flow: [mobile-architecture.md](mobile-architecture.md).
 
-| Camada | Pasta | Pode importar |
+| Layer | Folder | May import |
 |---|---|---|
-| Domínio | `domain/` | só `@/domain` |
-| Portas | `ports/` | `@/domain`, `@/ports` |
-| Aplicação | `application/` | `@/domain`, `@/ports`, `@/application` |
-| Adaptadores | `adapters/` | `@/domain`, `@/ports`, `@/adapters`, `react-native`, `expo-*`, SDK Matrix |
-| Estado de UI | `state/` | `@/domain`, `@/ports`, `@/application`, `@/state`, `react` |
-| Composição e UI | `app/`, `components/`, `constants/`, `lib/` | tudo |
+| Adapters | `adapters/` | `@/adapters`, `react-native`, `expo-*`, Matrix SDK |
+| UI state | `state/` | `@/state`, `react` |
+| Composition and UI | `app/`, `components/`, `constants/`, `lib/` | everything |
 
-## Linguagem ubíqua
+Domain, ports and application services moved to `packages/messaging-domain`. Nx project tags and the `@nx/enforce-module-boundaries` rule guard them. The allowed directions are in [architecture.md](architecture.md#allowed-dependencies).
 
-| Termo | Significado |
+## Ubiquitous language
+
+<a id="linguagem-ubíqua"></a>
+
+Use these words in code, tests and docs. Where a term is also a code identifier, it appears in `code font`.
+
+| Term | Meaning |
 |---|---|
-| Mesh | Rede Offline Protocol entre dispositivos próximos (BLE, Wi-Fi Direct) ou via relay |
-| Peer | Participante do mesh, identificado pelo `user_id` (profile do SDK) |
-| Neighbor | Peer alcançável diretamente agora (`neighbor_discovered` / `neighbor_lost`) |
-| Bridge | Processo Python que hospeda o SDK e o expõe ao browser por WebSocket |
-| Frame | Mensagem JSON entre browser e bridge (`send_message`, `message_received`, …) |
-| Delivery status | Estado de entrega de uma mensagem: `pending`, `sent`, `delivered`, `failed` |
-| Gateway | Componente da bridge que encaminha mensagens entre mesh e Matrix |
-| Room | Sala Matrix; no gateway, uma DM por par (usuário Matrix, peer) |
+| Mesh | The Offline Protocol network between nearby devices (BLE, Wi-Fi Direct) or through a relay |
+| Peer | A participant in the mesh, identified by `user_id` (the SDK profile) |
+| Neighbor | A peer that can be reached directly right now (`neighbor_discovered` / `neighbor_lost`) |
+| Bridge | The Python process that hosts the SDK and exposes it to the browser over WebSocket |
+| Frame | A JSON message between browser and bridge (`send_message`, `message_received`, …) |
+| Delivery status | The delivery state of a message: `pending`, `sent`, `delivered`, `failed` |
+| Gateway | The bridge component that forwards messages between the mesh and Matrix |
+| Room | A Matrix room. In the gateway, one DM per pair (Matrix user, peer) |

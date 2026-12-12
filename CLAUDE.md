@@ -1,7 +1,7 @@
-# Instruções para agentes
+# Instructions for agents
 
-- Leia `docs/CONVENTIONS.md` antes de escrever código: quality gate, camadas DDD e linguagem ubíqua.
-- Aplique a skill `clean-code` em todo código novo ou alterado.
-- Complexidade ciclomática ≤ 10, comentários e docstrings ≤ 2 linhas; detalhe vai para `docs/`.
-- Toda função nova tem teste. Cobertura mínima de 80% em `bridge/` e `web/`.
-- Rode `python scripts/quality_gate.py` e só declare a tarefa pronta se ele passar.
+- Read `docs/CONVENTIONS.md` before you write code. It covers the quality gate, the DDD layers and the ubiquitous language.
+- Apply the `clean-code` skill to all new or changed code.
+- Cyclomatic complexity ≤ 10. Comments and docstrings ≤ 2 lines. Put detail in `docs/`.
+- Every new function has a test. Minimum 80% coverage in `apps/bridge/` and `apps/web/`.
+- Run `python scripts/quality_gate.py`. Call the task done only if it passes.

@@ -1,3 +1,5 @@
+> Registro histórico, em português, de antes da migração para o Nx; os caminhos citados (`mobile/`, `bridge/`, `web/`) não existem mais.
+
 # Onboarding mobile com login Matrix — plano de implementação
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
