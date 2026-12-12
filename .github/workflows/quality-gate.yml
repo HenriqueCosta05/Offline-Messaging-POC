@@ -47,9 +47,5 @@ jobs:
           key: nx-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: nx-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
-      # PRs only: sets NX_BASE/NX_HEAD, which switches the gate's Nx checks to `nx affected`.
-      - if: github.event_name == 'pull_request'
-        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
-
       - name: Run quality gate
         run: python scripts/quality_gate.py

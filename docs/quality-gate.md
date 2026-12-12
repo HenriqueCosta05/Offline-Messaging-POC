@@ -77,7 +77,7 @@ Packages, tools and mobile use `eslint-plugin-import-x` with the settings in `es
 
 The workflow is `.github/workflows/quality-gate.yml`. It runs on every pull request and on every push to `main`. It checks out the full history, installs Node (version from `.nvmrc`, now 24) and Python 3.12, then runs `python scripts/quality_gate.py`. All actions are pinned to full commit hashes.
 
-On pull requests, the workflow sets `NX_BASE` and the complexity base. Nx then checks only the affected projects, and the complexity report compares against the base branch. On `main`, it runs everything.
+On pull requests, the complexity report compares against `origin/main`, which the workflow fetches in full. Nx always runs every project, and its cache keeps reruns fast.
 
 The pre-commit hook does the same locally, against `HEAD`, to stay fast:
 
@@ -105,5 +105,4 @@ These are open on purpose. Do not read the gate as stronger than it is.
 - **A new file at complexity 8 to 10 passes.** The ratchet compares only against a base, and the hard limit is 10.
 - **Some duplication is not enforced.** At 4 lines and 35 tokens, jscpd would still flag the bodies of the `phone` and `username` onboarding screens and the permission-row variants.
 - **Python has no unused-code detector.** ruff `F401` and `F811` cover imports only. Bridge cycle detection sees `import x` and `from .x import y`, but not `from . import x`.
-- **The `nx affected` path is untested on a real pull request.** Only unit tests cover it.
 - **Baselines are tracked debt.** There are 7 mobile dependency ignores in knip (6 native modules and 1 false alarm) and a 2-item domain allowlist. Both have an owner in a `TODO` comment or note. Each one should shrink, not grow.

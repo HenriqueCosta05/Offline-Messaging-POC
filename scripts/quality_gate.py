@@ -31,9 +31,8 @@ def npm_command(*args: str) -> list[str]:
 
 
 def nx_run(projects: str, *targets: str) -> list[str]:
-    """Full run-many locally and on main; `nx affected` when CI/hook sets NX_BASE (PRs, pre-commit)."""
-    verb = "affected" if os.environ.get("NX_BASE") else "run-many"
-    return npm_command("exec", "--", "nx", verb, "-t", *targets, f"--projects={projects}")
+    """Always `run-many`: `nx affected` forwards --projects to the tools; the Nx cache keeps reruns fast."""
+    return npm_command("exec", "--", "nx", "run-many", "-t", *targets, f"--projects={projects}")
 
 
 PACKAGES = "messaging-domain,matrix-adapter,state,i18n,ui,boundaries-check"
