@@ -1,45 +1,44 @@
-import { Paths } from 'expo-file-system';
-import { Platform, TurboModuleRegistry } from 'react-native';
+import { Platform } from 'react-native';
 
-import {
-  DemoMatrixAuth,
-  DemoProvisioning,
-  HttpProvisioning,
-  SdkMatrixAuth,
-  type ProvisioningConfig,
-} from '@offline/matrix-adapter';
+import { HttpProvisioning, MatrixAuth, type OAuthConfig, type ProvisioningConfig } from '@offline/matrix-adapter';
 import type { OnboardingPorts } from '@offline/messaging-domain';
 
 import { MemoryCredentialStore } from '@/adapters/credentials/memory-credential-store';
 import { SecureCredentialStore } from '@/adapters/credentials/secure-credential-store';
+import { pickCrypto } from '@/adapters/oauth/expo-crypto-like';
+import { createOAuthRuntime } from '@/adapters/oauth/expo-oauth-runtime';
 import { DemoPermissions } from '@/adapters/permissions/demo-permissions';
 import { ExpoPermissions } from '@/adapters/permissions/expo-permissions';
 
 export type AuthConfig = {
+  defaultServer: string;
   provisioning: ProvisioningConfig | null;
-  nativeMatrix: boolean;
+  oauth: OAuthConfig | null;
   platform: string;
-  storageRoot: string;
 };
+
+const DEFAULT_SERVER = 'matrix.org';
+const CLIENT_NAME = 'Offline Protocol PoC';
 
 // EXPO_PUBLIC_* must be read with literal names: Metro inlines them at build time.
 export function readAuthConfig(): AuthConfig {
   const url = process.env.EXPO_PUBLIC_PROVISION_URL;
-  const token = process.env.EXPO_PUBLIC_PROVISION_TOKEN ?? '';
-  const documents = decodeURI(Paths.document.uri.replace(/^file:\/\//, '')).replace(/\/$/, '');
+  const server = process.env.EXPO_PUBLIC_PROVISION_SERVER;
+  const clientUri = process.env.EXPO_PUBLIC_OAUTH_CLIENT_URI;
   return {
-    provisioning: url ? { url, token } : null,
-    nativeMatrix: TurboModuleRegistry.get('ReactNativeMatrixSdk') != null,
+    defaultServer: process.env.EXPO_PUBLIC_MATRIX_SERVER || DEFAULT_SERVER,
+    provisioning: url && server ? { url, serverUrl: server, token: process.env.EXPO_PUBLIC_PROVISION_TOKEN ?? '' } : null,
+    oauth: clientUri ? { clientName: CLIENT_NAME, clientUri } : null,
     platform: Platform.OS,
-    storageRoot: `${documents}/matrix`,
   };
 }
 
 export function createAuthServices(config: AuthConfig): OnboardingPorts {
   const web = config.platform === 'web';
+  const runtime = config.oauth ? createOAuthRuntime(config.platform, pickCrypto(globalThis.crypto)) : null;
   return {
-    provisioning: config.provisioning ? new HttpProvisioning(config.provisioning) : new DemoProvisioning(),
-    auth: config.nativeMatrix ? new SdkMatrixAuth(config.storageRoot) : new DemoMatrixAuth(),
+    auth: new MatrixAuth({ oauth: runtime && config.oauth ? { runtime, config: config.oauth } : null }),
+    provisioning: config.provisioning ? new HttpProvisioning(config.provisioning) : null,
     permissions: web ? new DemoPermissions() : new ExpoPermissions(),
     store: web ? new MemoryCredentialStore() : new SecureCredentialStore(),
   };
