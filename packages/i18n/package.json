@@ -5,5 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "i18next": "27.2.12",
+    "react-i18next": "18.0.3"
   }
 }
