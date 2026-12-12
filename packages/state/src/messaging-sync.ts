@@ -24,7 +24,7 @@ function updateDelivery(client: QueryClient, event: Event<'delivery_updated'>, e
   const data = client.getQueryData<MessagePages>(key);
   if (!data) return;
   const ref = { id: event.messageId, clientId: event.clientId };
-  const patched = patchMessage(data, ref, withStatus(event.status));
+  const patched = patchMessage(data, ref, (message) => ({ ...withStatus(event.status)(message), id: event.messageId }));
   if (patched === data) early.remember([event.messageId, event.clientId], event.status);
   else client.setQueryData(key, patched);
 }
