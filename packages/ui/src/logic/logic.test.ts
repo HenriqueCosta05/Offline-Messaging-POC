@@ -4,6 +4,7 @@ import { AVATAR_COLORS, lightColors } from '../tokens/colors';
 import { avatarColor, initials } from './avatar';
 import { badgeLabel } from './badge';
 import { bubbleCorners, groupMessages } from './bubble';
+import { encryptionColor, encryptionGlyph, groupRecoveryKey } from './encryption';
 import { canSend, outgoingText } from './composer';
 import { tickState } from './delivery';
 import { keyboardProfile } from './keyboard';
@@ -113,5 +114,22 @@ describe('palette', () => {
     expect(railColor('current', lightColors)).toBe(lightColors.text);
     expect(railColor('done', lightColors)).toBe(lightColors.textMuted);
     expect(railColor('todo', lightColors)).toBe(lightColors.surface);
+  });
+});
+
+describe('encryption logic', () => {
+  it('gives each state its own glyph and colour', () => {
+    const kinds = ['encrypted', 'unverified', 'undecryptable'] as const;
+    expect(new Set(kinds.map(encryptionGlyph)).size).toBe(3);
+    expect(new Set(kinds.map((kind) => encryptionColor(kind, lightColors))).size).toBe(3);
+  });
+
+  it.each([
+    ['EsTc7yQqPcoP', 'EsTc 7yQq PcoP'],
+    ['EsTc 7yQq  PcoP\n', 'EsTc 7yQq PcoP'],
+    ['abcde', 'abcd e'],
+    ['', ''],
+  ])('groups %j as %j', (raw, grouped) => {
+    expect(groupRecoveryKey(raw)).toBe(grouped);
   });
 });

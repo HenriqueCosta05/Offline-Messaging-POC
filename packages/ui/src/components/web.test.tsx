@@ -9,17 +9,21 @@ import { Composer } from './composer/composer';
 import { ConnectionBanner } from './connection-banner/connection-banner';
 import { ConversationRow } from './conversation-row/conversation-row';
 import { DeliveryTicks } from './delivery-ticks/delivery-ticks';
+import { EncryptionBadge } from './encryption-badge/encryption-badge';
 import { EmptyState } from './empty-state/empty-state';
 import { MessageBubble } from './message-bubble/message-bubble';
 import { PermissionRow } from './permission-row/permission-row';
+import { RecoveryKeyCard } from './recovery-key-card/recovery-key-card';
 import { ScreenHeader } from './screen-header/screen-header';
 import { ScreenHeader as AndroidHeader } from './screen-header/screen-header.android';
 import { ScreenHeader as IosHeader } from './screen-header/screen-header.ios';
 import { SearchField } from './search-field/search-field';
+import { SecurityBanner } from './security-banner/security-banner';
 import { StepFrame } from './step-frame/step-frame';
 import { StepRail } from './step-rail/step-rail';
 import { TextField } from './text-field/text-field';
 import { ToggleRow } from './toggle-row/toggle-row';
+import { UndecryptableBubble } from './undecryptable-bubble/undecryptable-bubble';
 import { KEYBOARD_BEHAVIOR } from './keyboard/keyboard-behavior';
 import { KEYBOARD_BEHAVIOR as IOS_BEHAVIOR } from './keyboard/keyboard-behavior.ios';
 
@@ -223,5 +227,42 @@ describe('keyboard behavior', () => {
   it('pads on iOS and resizes elsewhere', () => {
     expect(IOS_BEHAVIOR).toBe('padding');
     expect(KEYBOARD_BEHAVIOR).toBe('height');
+  });
+});
+
+describe('encryption components', () => {
+  it('EncryptionBadge exposes its label to assistive tech', () => {
+    render(<EncryptionBadge kind="unverified" label="Encrypted, device not verified" />);
+    expect(screen.getByLabelText('Encrypted, device not verified')).toBeTruthy();
+  });
+
+  it('UndecryptableBubble shows the hint and fires the action', () => {
+    const onAction = vi.fn();
+    const { rerender } = render(<UndecryptableBubble text="Can't read" hint="Keys missing" timeLabel="10:00" actionLabel="Open security" onAction={onAction} />);
+    expect(screen.getByText('Keys missing')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open security' }));
+    expect(onAction).toHaveBeenCalledOnce();
+    rerender(<UndecryptableBubble text="Can't read" hint="Keys missing" timeLabel="10:00" />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('RecoveryKeyCard groups the key, copies and confirms', () => {
+    const [onCopy, onConfirm] = [vi.fn(), vi.fn()];
+    const props = { title: 'Key', warning: 'Save it', clipboardNote: 'Apps can read it', keyLabel: 'Recovery key', recoveryKey: 'EsTc7yQqPcoP', copyLabel: 'Copy', copiedLabel: 'Copied', confirmLabel: 'Saved it', onCopy, onConfirm };
+    const { rerender } = render(<RecoveryKeyCard {...props} copied={false} />);
+    expect(screen.getByText('EsTc 7yQq PcoP')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Saved it' }));
+    expect([onCopy.mock.calls.length, onConfirm.mock.calls.length]).toEqual([1, 1]);
+    rerender(<RecoveryKeyCard {...props} copied />);
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
+  });
+
+  it('SecurityBanner fires action and dismiss', () => {
+    const [onAction, onDismiss] = [vi.fn(), vi.fn()];
+    render(<SecurityBanner message="Backup is off" actionLabel="Set up" dismissLabel="Not now" onAction={onAction} onDismiss={onDismiss} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect([onAction.mock.calls.length, onDismiss.mock.calls.length]).toEqual([1, 1]);
   });
 });
