@@ -1,9 +1,16 @@
+import { ThemeProvider } from '@offline/ui';
+import { OnboardingFlow } from '@offline/messaging-domain';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Platform, useColorScheme } from 'react-native';
 
 import { createAuthServices, readAuthConfig } from '@/adapters/create-auth';
-import { OnboardingFlow } from '@offline/messaging-domain';
+import { createMessagingServices } from '@/adapters/create-messaging';
+import { deviceLanguageTags } from '@/adapters/locale/device-locale';
+import { createLocaleStore } from '@/adapters/locale/create-locale-store';
+import { AccountState } from '@/lib/account-state';
+import { LocaleProvider } from '@/lib/locale-provider';
 import { OnboardingProvider } from '@/state/onboarding-provider';
 import { useOnboarding } from '@/state/use-onboarding';
 
@@ -11,6 +18,10 @@ SplashScreen.preventAutoHideAsync();
 
 // Composition root: the only place that picks concrete adapters for the ports.
 const createFlow = () => new OnboardingFlow(createAuthServices(readAuthConfig()));
+
+function SystemTheme({ children }: { children: ReactNode }) {
+  return <ThemeProvider scheme={useColorScheme() === 'dark' ? 'dark' : 'light'}>{children}</ThemeProvider>;
+}
 
 function AppStack() {
   const { step } = useOnboarding();
@@ -31,11 +42,27 @@ function AppStack() {
   );
 }
 
+function SignedInState({ children }: { children: ReactNode }) {
+  const { userId } = useOnboarding();
+  return (
+    <AccountState userId={userId} create={createMessagingServices}>
+      {children}
+    </AccountState>
+  );
+}
+
 export default function RootLayout() {
   const [flow] = useState(createFlow);
+  const [localeStore] = useState(() => createLocaleStore(Platform.OS));
   return (
-    <OnboardingProvider flow={flow}>
-      <AppStack />
-    </OnboardingProvider>
+    <LocaleProvider store={localeStore} deviceTags={deviceLanguageTags}>
+      <SystemTheme>
+        <OnboardingProvider flow={flow}>
+          <SignedInState>
+            <AppStack />
+          </SignedInState>
+        </OnboardingProvider>
+      </SystemTheme>
+    </LocaleProvider>
   );
 }
