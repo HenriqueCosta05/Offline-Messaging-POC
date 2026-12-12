@@ -8,6 +8,12 @@ const en = {
   'theme.system': 'System',
   'theme.light': 'Light',
   'theme.dark': 'Dark',
+  'demo.title': 'Demo connection',
+  'demo.fail_next': 'Fail the next send',
+  'demo.status.online': 'Online',
+  'demo.status.offline': 'Offline',
+  'demo.status.mesh_only': 'Mesh only',
+  'demo.status.reconnecting': 'Reconnecting',
 };
 
 const ptBR: Record<keyof typeof en, string> = {
@@ -20,6 +26,12 @@ const ptBR: Record<keyof typeof en, string> = {
   'theme.system': 'Sistema',
   'theme.light': 'Claro',
   'theme.dark': 'Escuro',
+  'demo.title': 'Conexão de demonstração',
+  'demo.fail_next': 'Falhar o próximo envio',
+  'demo.status.online': 'Online',
+  'demo.status.offline': 'Offline',
+  'demo.status.mesh_only': 'Só mesh',
+  'demo.status.reconnecting': 'Reconectando',
 };
 
 const es: Record<keyof typeof en, string> = {
@@ -32,6 +44,12 @@ const es: Record<keyof typeof en, string> = {
   'theme.system': 'Sistema',
   'theme.light': 'Claro',
   'theme.dark': 'Oscuro',
+  'demo.title': 'Conexión de demostración',
+  'demo.fail_next': 'Fallar el próximo envío',
+  'demo.status.online': 'En línea',
+  'demo.status.offline': 'Sin conexión',
+  'demo.status.mesh_only': 'Solo mesh',
+  'demo.status.reconnecting': 'Reconectando',
 };
 
 export const settings = { en, 'pt-BR': ptBR, es };

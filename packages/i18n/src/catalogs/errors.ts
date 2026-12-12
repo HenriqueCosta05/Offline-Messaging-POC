@@ -6,6 +6,10 @@ const en = {
   bridge_unreachable: "Couldn't reach the server. Try again.",
   login_failed: 'The account was created, but signing in failed. Try again.',
   unknown: 'Something went wrong. Try again.',
+  title: "Couldn't load",
+  send_rejected: "The message couldn't be sent.",
+  conversation_not_found: "This conversation doesn't exist.",
+  read_rejected: "Couldn't mark the conversation as read.",
 };
 
 const ptBR: Record<keyof typeof en, string> = {
@@ -16,6 +20,10 @@ const ptBR: Record<keyof typeof en, string> = {
   bridge_unreachable: 'Não deu para falar com o servidor. Tente de novo.',
   login_failed: 'A conta foi criada, mas o login falhou. Tente de novo.',
   unknown: 'Algo deu errado. Tente de novo.',
+  title: 'Não foi possível carregar',
+  send_rejected: 'Não deu para enviar a mensagem.',
+  conversation_not_found: 'Esta conversa não existe.',
+  read_rejected: 'Não deu para marcar a conversa como lida.',
 };
 
 const es: Record<keyof typeof en, string> = {
@@ -26,6 +34,10 @@ const es: Record<keyof typeof en, string> = {
   bridge_unreachable: 'No se pudo conectar con el servidor. Inténtalo de nuevo.',
   login_failed: 'La cuenta se creó, pero el inicio de sesión falló. Inténtalo de nuevo.',
   unknown: 'Algo salió mal. Inténtalo de nuevo.',
+  title: 'No se pudo cargar',
+  send_rejected: 'No se pudo enviar el mensaje.',
+  conversation_not_found: 'Esta conversación no existe.',
+  read_rejected: 'No se pudo marcar la conversación como leída.',
 };
 
 export const errors = { en, 'pt-BR': ptBR, es };
