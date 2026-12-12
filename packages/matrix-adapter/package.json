@@ -6,6 +6,11 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "dependencies": { "@offline/messaging-domain": "*" },
-  "devDependencies": { "@unomed/react-native-matrix-sdk": "^0.10.2" }
+  "dependencies": {
+    "@offline/messaging-domain": "*",
+    "matrix-js-sdk": "45.2.0"
+  },
+  "devDependencies": {
+    "@unomed/react-native-matrix-sdk": "^0.10.2"
+  }
 }
