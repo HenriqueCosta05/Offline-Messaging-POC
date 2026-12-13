@@ -1,8 +1,13 @@
 import type { CredentialStore, StoredAccount } from '@offline/messaging-domain';
 
-/** Web has no secure store: the session lasts until the tab closes. */
+/** Web keeps tokens out of localStorage (any XSS reads it): the session lasts until the tab closes. */
 export class MemoryCredentialStore implements CredentialStore {
   private account: StoredAccount | null = null;
+
+  /** Synchronous read for the composition root, which builds services in render. */
+  peek() {
+    return this.account;
+  }
 
   async load() {
     return this.account;

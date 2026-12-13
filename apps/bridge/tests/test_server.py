@@ -28,7 +28,7 @@ class FakeMesh:
 @pytest.fixture
 async def running():
     mesh = FakeMesh()
-    server = await serve(mesh, host="127.0.0.1", port=0, allowed_origins=[ORIGIN])
+    server = await serve(mesh, port=0, allowed_origins=[ORIGIN])
     port = server.sockets[0].getsockname()[1]
     yield mesh, f"ws://127.0.0.1:{port}"
     server.close()
@@ -96,3 +96,30 @@ async def test_late_client_gets_identity_and_known_peers(running):
         await ws.send(json.dumps({"type": "get_peers"}))
         again = json.loads(await asyncio.wait_for(ws.recv(), 1))
         assert again["id"] == "bob"
+
+
+@pytest.fixture
+async def strict():
+    mesh = FakeMesh()
+    server = await serve(mesh, port=0, allowed_origins=[ORIGIN], strict_recipient=True)
+    yield mesh, f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+    server.close()
+    await server.wait_closed()
+
+
+async def test_username_recipient_is_rejected_before_the_mesh(strict):
+    mesh, url = strict
+    async with connect(url, origin=ORIGIN) as ws:
+        await ws.send(json.dumps({"type": "send_message", "id": "m1", "to": "bob", "content": "hi"}))
+        frame = json.loads(await ws.recv())
+        assert (frame["type"], frame["code"]) == ("error", "invalid_recipient")
+    assert mesh.sent == []
+
+
+async def test_off1_recipient_reaches_the_mesh(strict):
+    mesh, url = strict
+    async with connect(url, origin=ORIGIN) as ws:
+        cmd = {"type": "send_message", "id": "m1", "to": "off1qysluvwl5922yctzd0u9gpr06", "content": "hi"}
+        await ws.send(json.dumps(cmd))
+        await asyncio.sleep(0.05)
+    assert mesh.sent == [("m1", cmd["to"], "hi")]

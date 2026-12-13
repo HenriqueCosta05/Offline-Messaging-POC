@@ -11,9 +11,9 @@
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "dev.hqcosta.offlineprotocolpoc",
       "infoPlist": {
-        "NSBluetoothAlwaysUsageDescription": "Para achar quem está perto e conversar sem internet.",
-        "NSMicrophoneUsageDescription": "Para chamadas e mensagens de voz.",
-        "NSContactsUsageDescription": "Para mostrar quais contatos já usam o app."
+        "NSBluetoothAlwaysUsageDescription": "To find people nearby and chat without internet.",
+        "NSMicrophoneUsageDescription": "For calls and voice messages.",
+        "NSContactsUsageDescription": "To show which contacts already use the app."
       }
     },
     "android": {
@@ -34,7 +34,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_CONTACTS",
         "android.permission.POST_NOTIFICATIONS"
-      ]
+      ],
+      "allowBackup": false
     },
     "web": {
       "output": "server",
@@ -69,6 +70,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "pt": "./locales/pt.json",
+      "es": "./locales/es.json"
     }
   }
 }

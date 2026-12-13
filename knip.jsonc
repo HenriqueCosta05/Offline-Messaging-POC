@@ -10,12 +10,14 @@
       // the Matrix SDK (now imported by packages/matrix-adapter) and expo-* not yet used in src/.
       "ignoreDependencies": [
         "@unomed/react-native-matrix-sdk", "expo-device", "expo-glass-effect",
-        "expo-image", "expo-status-bar", "expo-web-browser",
+        "expo-image", "expo-status-bar",
         // False positive: knip's Expo plugin assumes expo-updates; app.json never enables it.
         "expo-updates"
       ]
     },
     "apps/web": { "project": ["src/**/*.{ts,tsx}"] },
+    // Vitest aliases load src/test/* stubs and react-native-web by string; nothing imports them.
+    "packages/ui": { "entry": ["src/test/*.{ts,tsx}"], "project": ["src/**/*.{ts,tsx}"], "ignoreDependencies": ["react-native-web"] },
     "packages/*": { "entry": ["src/testing/index.ts"], "project": ["src/**/*.ts"] },
     "tools/boundaries": { "project": ["src/**/*.ts"] }
   }

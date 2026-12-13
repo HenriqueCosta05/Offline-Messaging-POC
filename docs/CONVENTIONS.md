@@ -106,3 +106,4 @@ Use these words in code, tests and docs. Where a term is also a code identifier,
 | Delivery status | The delivery state of a message: `pending`, `sent`, `delivered`, `failed` |
 | Gateway | The bridge component that forwards messages between the mesh and Matrix |
 | Room | A Matrix room. In the gateway, one DM per pair (Matrix user, peer) |
+| Conversation | A direct or group chat as the app shows it, with its messages and unread count. A Matrix room backs it in the gateway |

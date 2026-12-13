@@ -1,22 +1,22 @@
 # Architecture
 
-This repository is an Nx monorepo. It holds three apps and five shared packages. This page shows the map, the dependency rules and the plan.
+This repository is an Nx monorepo. It holds three apps and five shared packages. This page shows the map, the dependency rules, how the mobile app is wired and the plan.
 
 ## Monorepo map
 
 | Path | Nx project | Tags | What it is |
 |---|---|---|---|
-| `apps/mobile` | `mobile` | `scope:mobile`, `type:app` | Expo / React Native app. Uses the Matrix SDK and the Offline Protocol mesh SDK. |
-| `apps/web` | `web` | `scope:web`, `type:app` | React 19 single-page app (Rsbuild, MUI, Redux Toolkit). Talks to the bridge. |
+| `apps/mobile` | `mobile` | `scope:mobile`, `type:app` | Expo app for iOS, Android and web. Chats over Matrix with end-to-end encryption. |
+| `apps/web` | `web` | `scope:web`, `type:app` | React 19 single-page app (Rsbuild, MUI, Redux Toolkit). Talks to the bridge. Uses no `@offline/*` package. |
 | `apps/bridge` | `bridge` | `scope:bridge`, `type:app` | Python WebSocket service. Hosts the mesh SDK for the browser. |
 | `packages/messaging-domain` | `messaging-domain` | `type:domain` | Pure TypeScript: domain rules, ports and application services. |
-| `packages/matrix-adapter` | `matrix-adapter` | `type:adapter` | Matrix SDK and provisioning adapters (real and demo). |
-| `packages/state` | `state` | `type:state` | Bridges an external store to React. |
-| `packages/i18n` | `i18n` | `type:i18n` | Translation helper. |
-| `packages/ui` | `ui` | `type:ui` | Shared UI helpers (today: spacing). |
+| `packages/matrix-adapter` | `matrix-adapter` | `type:adapter` | Sign-in, provisioning and two Matrix messaging adapters. |
+| `packages/state` | `state` | `type:state` | TanStack Query cache, hooks and the one state provider. See [state.md](state.md). |
+| `packages/i18n` | `i18n` | `type:i18n` | Catalogs in English, Portuguese (Brazil) and Spanish. See [i18n.md](i18n.md). |
+| `packages/ui` | `ui` | `type:ui` | Shared components with native and web renderers, plus theme tokens. |
 | `tools/boundaries` | `boundaries-check` | `scope:tooling`, `type:tooling` | Tests that prove the boundary rules reject bad imports. |
 
-Today `mobile` is the only app that imports packages (`messaging-domain` and `matrix-adapter`). `matrix-adapter` imports `messaging-domain`. The other packages have no consumers yet. `web` has no `@offline/*` dependency, and `bridge` is Python, so Nx tags do not constrain it. `scripts/check_layers.py` guards the bridge instead.
+`mobile` imports all five packages. `matrix-adapter`, `state` and `ui` import `messaging-domain`, and `ui` also imports `i18n`. The bridge is Python, so Nx tags do not constrain it. `scripts/check_layers.py` guards it instead.
 
 ## Allowed dependencies
 
@@ -24,7 +24,7 @@ The rules live in `eslint.base.config.cjs` (`depConstraints`). An arrow means "m
 
 ```mermaid
 flowchart LR
-  app["type:app<br/>mobile, web"]
+  app["type:app<br/>mobile"]
   ui["type:ui<br/>ui"]
   state["type:state<br/>state"]
   adapter["type:adapter<br/>matrix-adapter"]
@@ -46,17 +46,75 @@ Each type may also import its own type. `domain` and `i18n` depend on nothing el
 
 - `type:domain` may not import `react`, `react-*`, `expo`, `expo-*`, `@expo/*`, `@unomed/*` or `matrix-*`.
 - A package may not import sideways. For example, `state` cannot import `ui`, and `adapter` cannot import `state`.
-- Apps cannot import other apps, and they cannot deep-import into a package. Import from the package entry point.
+- Apps cannot import other apps, and they cannot deep-import into a package. Import from the package entry point. The adapter package has two documented sub-entries, `@offline/matrix-adapter/js` and `@offline/matrix-adapter/native`.
 
 `tools/boundaries/src/boundaries.test.ts` checks these rules with sample imports that must fail.
 
-The rule applies to TypeScript projects linted with ESLint: `packages/*`, `apps/mobile` and `tools/boundaries`. The web app is linted with oxlint, so these module boundaries are not enforced there yet. The bridge is outside this system too.
+The rule applies to TypeScript projects linted with ESLint: `packages/*`, `apps/mobile` and `tools/boundaries`. The web app is linted with oxlint, so these module boundaries are not enforced there. The bridge is outside this system too.
 
-## Matrix is one implementation of the domain ports
+## Ports and adapters
 
-The domain package defines ports: interfaces such as `auth-port`, `provisioning-port`, `credential-store` and `permissions-port`. It knows nothing about Matrix. `matrix-adapter` is one implementation of those ports. A demo adapter is another. The app picks the concrete adapter in one place (`apps/mobile/src/app/_layout.tsx`).
+The domain package defines the ports. It knows nothing about Matrix.
 
-This keeps the domain testable with fakes. It also means a second chat backend would be a new adapter package, not a change to the domain.
+| Port | Job |
+|---|---|
+| `MessagingPort` | Conversations, messages, send, mark read, and a stream of events. |
+| `SecurityPort` | Key status, backup and restore from a recovery key. Optional: the demo has none. |
+| `AuthPort` | Discover a server, sign in, restore and renew a session. |
+| `CredentialStore` | Keep the session between launches. |
+| `ProvisioningPort`, `PermissionsPort` | Phone-number provisioning and OS permissions. |
+
+The words in the domain are Conversation, Peer and Delivery status. Matrix words such as Room, receipt and `txnId` stay in `packages/matrix-adapter`. See [CONVENTIONS.md](CONVENTIONS.md#ubiquitous-language) and [matrix.md](matrix.md).
+
+### Two Matrix adapters, one pair of ports
+
+`packages/matrix-adapter` has two implementations of `MessagingPort` and `SecurityPort`:
+
+| Adapter | Entry | SDK | Used on |
+|---|---|---|---|
+| JS | `@offline/matrix-adapter/js` | `matrix-js-sdk` with the crypto wasm | Web and the future Tauri app |
+| Native | `@offline/matrix-adapter/native` | `@unomed/react-native-matrix-sdk` (matrix-rust-sdk) | iOS and Android |
+
+Both share one layer in `src/shared/` (event hub, mapping, paging, security failure) and one contract test suite. An adapter that fails the contract does not ship.
+
+The app picks the adapter by file extension, never by `Platform.OS`. Metro resolves one of these in `apps/mobile/src/adapters/`:
+
+| File | Platform | What it builds |
+|---|---|---|
+| `create-messaging.native.ts` | iOS, Android | Native adapter. Falls back to the demo with a notice if the library cannot load. |
+| `create-messaging.web.ts` | Web | JS adapter, memory-only session. |
+| `create-messaging.ts` | Anything else, and tests | Demo adapter. |
+
+The `ui` package uses the same trick for components (`button.ios.tsx`, `button.android.tsx`, `button.web.tsx`).
+
+### The mesh bridge
+
+The mesh SDK has no browser build. `apps/web` talks to `apps/bridge` over `ws://127.0.0.1:8765`, and the bridge hosts the Python SDK. The bridge binds to loopback only.
+
+```
+apps/web  <-- JSON frames over WebSocket -->  apps/bridge  <-- Python bindings -->  Offline Protocol mesh
+```
+
+The mobile app does not use the bridge. No `MessagingPort` adapter for the mesh exists yet, so mesh chat and Matrix chat are not joined in one app. `Transport` in the domain already has a `mesh` value for when they are. The bridge is described in the [README](../README.md#use-the-real-mesh), and the SDK facts are in `.agents/skills/offline-protocol-sdk/`.
+
+## Provider tree (mobile)
+
+`apps/mobile/src/app/_layout.tsx` is the composition root. It is the only place that picks concrete adapters.
+
+```mermaid
+flowchart TD
+  locale["LocaleProvider<br/>language, I18nProvider"]
+  theme["ThemeProvider<br/>light or dark"]
+  onboarding["OnboardingProvider<br/>OnboardingFlow, sign-in state"]
+  account["AccountState<br/>creates the adapters for one account"]
+  demo["DemoControlsProvider, ServicesInfoProvider"]
+  app["AppStateProvider key=selfId<br/>query cache, ports, UI store, sync"]
+  stack["Expo Router stack<br/>(onboarding) or (app)"]
+
+  locale --> theme --> onboarding --> account --> demo --> app --> stack
+```
+
+`AppStateProvider` is keyed by the account id. A new sign-in remounts it, so one account's chats never show up under another. See [state.md](state.md).
 
 ## How to add a package
 
@@ -73,17 +131,20 @@ This keeps the domain testable with fakes. It also means a second chat backend w
 3. Give it `lint`, `typecheck` and `test` targets, and a `test:coverage` target that enforces 80%.
 4. Add its checks to `scripts/quality_gate.py`.
 
-## Planned phases
-
-None of these phases exist yet. They are plans, not built features.
+## Phases
 
 | Phase | Goal | Status |
 |---|---|---|
-| 2 | Shared components with Expo UI, plus i18n, vitest and TanStack state | Planned |
+| 2 | Shared UI, i18n and TanStack state in the mobile app | Done |
+| 2.5 | Real Matrix: sign-in, end-to-end encryption on every target, mesh bridge hardening | Built and unit-tested. Not run on a device or against matrix.org. |
 | 3 | Web app built with Expo web | Planned |
 | 4 | Tauri desktop app that points at the web build | Planned |
 
+Phase 3 has some groundwork. The mobile app already has a web seam and an `export-web` target. But `apps/web` is still the separate Rsbuild app, and nothing replaces it yet.
+
 ### Known gaps
 
-- **Expo UI has no web renderer.** `@expo/ui` draws native SwiftUI and Jetpack Compose views. Phase 3 needs fallback components for the web.
+- **Expo UI has no web renderer.** `@expo/ui` draws native SwiftUI and Jetpack Compose views. The `ui` package has `.web.tsx` fallbacks, and Phase 3 must check them in a browser.
 - **The mesh SDK has no browser build.** A browser cannot use BLE or Wi-Fi Direct through the SDK. The web and desktop apps need the bridge to reach the mesh.
+- **The crypto wasm path is root-relative.** The web adapter loads `/matrix-crypto/matrix_sdk_crypto_wasm_bg.wasm`. It breaks under a sub-path, or under a Tauri protocol that is not rooted at `/`. Check this in Phase 4.
+- **The mesh has no `MessagingPort` adapter.** See "The mesh bridge" above.

@@ -29,3 +29,18 @@ def test_transport_is_still_required():
 def test_existing_flags_still_parse():
     a = parse_args(["--ble", "--relay", "ws://r:8080", "--port", "9999"])
     assert (a.ble, a.relay, a.port) == (True, "ws://r:8080", 9999)
+
+
+def test_pending_ttl_defaults_to_the_sdk_default_and_is_configurable():
+    assert parse_args(["--fake"]).pending_ttl_ms == 86_400_000
+    assert parse_args(["--fake", "--pending-ttl-ms", "1000"]).pending_ttl_ms == 1000
+
+
+def test_encryption_is_required_unless_disabled():
+    assert parse_args(["--fake"]).require_encryption is True
+    assert parse_args(["--fake", "--no-require-encryption"]).require_encryption is False
+
+
+def test_app_label_replaces_app_id_but_the_old_flag_still_works():
+    assert parse_args(["--fake", "--app-label", "x"]).app_label == "x"
+    assert parse_args(["--fake", "--app-id", "y"]).app_label == "y"

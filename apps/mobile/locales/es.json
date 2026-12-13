@@ -1,0 +1,5 @@
+{
+  "NSBluetoothAlwaysUsageDescription": "Para encontrar a quienes están cerca y chatear sin internet.",
+  "NSMicrophoneUsageDescription": "Para llamadas y mensajes de voz.",
+  "NSContactsUsageDescription": "Para mostrar qué contactos ya usan la app."
+}

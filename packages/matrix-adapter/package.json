@@ -4,8 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./js": "./src/js/index.ts",
+    "./native": "./src/native/index.ts"
   },
-  "dependencies": { "@offline/messaging-domain": "*" },
-  "devDependencies": { "@unomed/react-native-matrix-sdk": "^0.10.2" }
+  "dependencies": {
+    "@offline/messaging-domain": "*",
+    "@matrix-org/matrix-sdk-crypto-wasm": "18.9.2",
+    "matrix-js-sdk": "45.2.0"
+  },
+  "devDependencies": {
+    "@unomed/react-native-matrix-sdk": "^0.10.2"
+  }
 }

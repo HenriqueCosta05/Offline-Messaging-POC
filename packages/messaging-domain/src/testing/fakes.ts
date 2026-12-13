@@ -1,27 +1,41 @@
-import {
-  OnboardingFailure,
-  type AuthCredentials,
-  type AuthSession,
-  type PermissionKind,
-  type PermissionStatus,
-} from '../onboarding';
-import type { CredentialStore, StoredAccount } from '../ports/credential-store';
+import { OnboardingFailure, type OnboardingErrorCode } from '../auth/failure';
+import { Secret } from '../auth/secret';
+import type { ServerInfo, SignInMethod } from '../auth/server';
+import type { AuthSession } from '../auth/session';
+import type { PermissionKind, PermissionStatus } from '../onboarding';
 import type { AuthPort } from '../ports/auth-port';
+import type { CredentialStore, StoredAccount } from '../ports/credential-store';
 import type { OnboardingPorts } from '../ports/onboarding-ports';
 import type { PermissionsPort } from '../ports/permissions-port';
-import type { ProvisioningPort } from '../ports/provisioning-port';
+import type { ProvisionedAccount, ProvisioningStrategy } from '../ports/provisioning-port';
+
+export const SERVER: ServerInfo = {
+  name: 'fake.local',
+  serverUrl: 'https://fake.local',
+  methods: ['password', 'oauth'],
+  oauthPreferred: true,
+  registration: 'disabled',
+  createAccountUrl: 'https://account.fake.local/',
+};
 
 export const SESSION: AuthSession = {
   userId: '@marina:fake.local',
-  homeserver: 'http://fake.local',
-  accessToken: 'token-1',
   deviceId: 'DEVICE1',
+  serverUrl: SERVER.serverUrl,
+  accessToken: Secret.of('token-1'),
+  expiresAt: null,
+  renewal: null,
 };
 
-export class FakeProvisioning implements ProvisioningPort {
+export class FakeProvisioning implements ProvisioningStrategy {
   accounts = new Map<string, string>();
+  applies = true;
   failNext: OnboardingFailure | Error | null = null;
   calls: string[] = [];
+
+  appliesTo(_server: ServerInfo) {
+    return this.applies;
+  }
 
   async lookup(phone: string) {
     this.calls.push(`lookup ${phone}`);
@@ -29,12 +43,12 @@ export class FakeProvisioning implements ProvisioningPort {
     return this.accounts.get(phone) ?? null;
   }
 
-  async provision(phone: string, username: string): Promise<AuthCredentials> {
+  async provision(phone: string, username: string): Promise<ProvisionedAccount> {
     this.calls.push(`provision ${phone} ${username}`);
     this.throwIfArmed();
     const userId = `@${username}:fake.local`;
     this.accounts.set(phone, userId);
-    return { userId, homeserver: 'http://fake.local', password: `pw-${phone}` };
+    return { userId, password: `pw-${phone}` };
   }
 
   private throwIfArmed() {
@@ -45,27 +59,39 @@ export class FakeProvisioning implements ProvisioningPort {
 }
 
 export class FakeAuth implements AuthPort {
-  failLogin = false;
-  failRestore = false;
-  failDisplayName = false;
-  loggedIn: AuthCredentials[] = [];
+  server: ServerInfo = SERVER;
+  failDiscover: OnboardingErrorCode | null = null;
+  failSignIn: OnboardingFailure | null = null;
+  failRestore: OnboardingErrorCode | null = null;
+  failSignOut = false;
+  renewed: AuthSession | null = null;
+  discovered: string[] = [];
+  signedIn: SignInMethod[] = [];
   restored: AuthSession[] = [];
-  displayName: string | null = null;
+  signedOut: AuthSession[] = [];
 
-  async login(credentials: AuthCredentials) {
-    if (this.failLogin) throw new Error('M_FORBIDDEN');
-    this.loggedIn.push(credentials);
-    return { ...SESSION, userId: credentials.userId };
+  async discover(input: string) {
+    this.discovered.push(input);
+    if (this.failDiscover) throw new OnboardingFailure(this.failDiscover);
+    return this.server;
+  }
+
+  async signIn(_server: ServerInfo, method: SignInMethod) {
+    if (this.failSignIn) throw this.failSignIn;
+    this.signedIn.push(method);
+    const userId = method.kind === 'password' && method.username.startsWith('@') ? method.username : SESSION.userId;
+    return { ...SESSION, userId };
   }
 
   async restore(session: AuthSession) {
-    if (this.failRestore) throw new Error('M_UNKNOWN_TOKEN');
+    if (this.failRestore) throw new OnboardingFailure(this.failRestore);
     this.restored.push(session);
+    return this.renewed ?? session;
   }
 
-  async setDisplayName(name: string) {
-    if (this.failDisplayName) throw new Error('offline');
-    this.displayName = name;
+  async signOut(session: AuthSession) {
+    this.signedOut.push(session);
+    if (this.failSignOut) throw new Error('offline');
   }
 }
 
@@ -107,9 +133,9 @@ export class FakeCredentialStore implements CredentialStore {
 
 export function fakeOnboardingPorts() {
   return {
-    provisioning: new FakeProvisioning(),
     auth: new FakeAuth(),
     permissions: new FakePermissions(),
     store: new FakeCredentialStore(),
+    provisioning: new FakeProvisioning(),
   } satisfies OnboardingPorts;
 }

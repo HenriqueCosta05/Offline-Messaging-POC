@@ -6,7 +6,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { routeForStep } from '@/lib/onboarding-routes';
 import { useOnboarding } from '@/state/use-onboarding';
 
-export const unstable_settings = { initialRouteName: 'phone' };
+export const unstable_settings = { initialRouteName: 'welcome' };
 
 export default function OnboardingLayout() {
   const { step } = useOnboarding();
