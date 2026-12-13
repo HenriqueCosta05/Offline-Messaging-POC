@@ -23,57 +23,13 @@ This repository is an Nx monorepo. It holds three apps, one domain and five shar
 
 A standalone version of this overview is in [diagrams/architecture-overview.html](diagrams/architecture-overview.html).
 
-```mermaid
-flowchart TB
-  subgraph apps
-    mobile["apps/mobile<br/>Expo: iOS, Android, web"]
-    desktop["apps/desktop<br/>Tauri shell"]
-    bridge["apps/bridge<br/>Python WebSocket"]
-  end
-  subgraph shared["packages"]
-    ui["ui"]
-    state["state"]
-    i18n["i18n"]
-    matrix["matrix-adapter"]
-    bridgeAdapter["bridge-adapter"]
-  end
-  subgraph domains
-    messaging["domains/messaging<br/>ports and rules"]
-  end
-  homeserver[("Matrix homeserver")]
-  mesh(("Offline Protocol mesh<br/>BLE, Wi-Fi Direct"))
-
-  mobile --> ui & state & i18n & matrix & bridgeAdapter
-  desktop -. "loads the web export" .-> mobile
-  ui & state & matrix & bridgeAdapter --> messaging
-  matrix -- "Matrix client API" --> homeserver
-  bridgeAdapter -- "JSON frames, ws://127.0.0.1:8765" --> bridge
-  bridge -- "Python bindings" --> mesh
-```
+![Overview: apps, shared packages, the messaging domain, the homeserver and the mesh](diagrams/architecture-overview.png)
 
 ## Allowed dependencies
 
 The rules live in `eslint.base.config.cjs` (`depConstraints`). An arrow means "may import".
 
-```mermaid
-flowchart LR
-  app["type:app<br/>mobile"]
-  ui["type:ui<br/>ui"]
-  state["type:state<br/>state"]
-  adapter["type:adapter<br/>matrix-adapter, bridge-adapter"]
-  domain["type:domain<br/>domains/messaging"]
-  i18n["type:i18n<br/>i18n"]
-
-  app --> ui
-  app --> state
-  app --> adapter
-  app --> domain
-  app --> i18n
-  ui --> i18n
-  ui --> domain
-  adapter --> domain
-  state --> domain
-```
+![Allowed dependencies between the app, UI, state, adapters, i18n and the messaging domain](diagrams/dependencies.png)
 
 Each type may also import its own type. `domain` and `i18n` depend on nothing else. Three more rules:
 
@@ -138,18 +94,7 @@ The bridge is described in the [README](../README.md#use-the-real-mesh), and the
 
 `apps/mobile/src/app/_layout.tsx` is the composition root. It is the only place that picks concrete adapters.
 
-```mermaid
-flowchart TD
-  locale["LocaleProvider<br/>language, I18nProvider"]
-  theme["ThemeProvider<br/>light or dark"]
-  onboarding["OnboardingProvider<br/>OnboardingFlow, sign-in state"]
-  account["AccountState<br/>creates the adapters for one account"]
-  demo["DemoControlsProvider, ServicesInfoProvider"]
-  app["AppStateProvider key=selfId<br/>query cache, ports, UI store, sync"]
-  stack["Expo Router stack<br/>(onboarding) or (app)"]
-
-  locale --> theme --> onboarding --> account --> demo --> app --> stack
-```
+![Provider tree of the mobile composition root, from LocaleProvider down to the Expo Router stack](diagrams/provider-tree.png)
 
 `AppStateProvider` is keyed by the account id. A new sign-in remounts it, so one account's chats never show up under another. See [state.md](state.md).
 
@@ -157,22 +102,7 @@ flowchart TD
 
 A standalone version of this sequence is in [diagrams/send-flow.html](diagrams/send-flow.html).
 
-```mermaid
-sequenceDiagram
-  participant UI as ui and screens
-  participant State as state (query cache)
-  participant Port as MessagingPort
-  participant Adapter as matrix-adapter or bridge-adapter
-  participant Net as homeserver or mesh
-  UI->>State: send message
-  State->>State: add message as pending
-  State->>Port: send
-  Port->>Adapter: send
-  Adapter->>Net: deliver
-  Net-->>Adapter: result or event
-  Adapter-->>State: delivery status (sent, delivered, failed)
-  State-->>UI: render
-```
+![Send flow: the UI, state, MessagingPort, the adapter and the homeserver or mesh](diagrams/send-flow.png)
 
 ## How to add a domain
 
