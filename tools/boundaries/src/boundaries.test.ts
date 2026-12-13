@@ -13,12 +13,12 @@ const rejected = (file: string, code: string, cwd = ROOT) => firstError(cwd, fil
 
 describe('module boundaries (fixtures that must be rejected)', () => {
   it('domain cannot import an adapter', async () => {
-    expect(await rejected('packages/messaging-domain/src/x.ts', "import '@offline/matrix-adapter';")).toMatch(/Circular|type:domain/);
+    expect(await rejected('domains/messaging/src/x.ts', "import '@offline/matrix-adapter';")).toMatch(/Circular|type:domain/);
   }, TIMEOUT_MS);
 
   it('domain cannot import react or the Matrix SDK', async () => {
-    expect(await rejected('packages/messaging-domain/src/x.ts', "import 'react';")).toMatch(/not allowed to import "react"/);
-    expect(await rejected('packages/messaging-domain/src/x.ts', "import '@unomed/react-native-matrix-sdk';")).toMatch(/not allowed/);
+    expect(await rejected('domains/messaging/src/x.ts', "import 'react';")).toMatch(/not allowed to import "react"/);
+    expect(await rejected('domains/messaging/src/x.ts', "import '@unomed/react-native-matrix-sdk';")).toMatch(/not allowed/);
   }, TIMEOUT_MS);
 
   it('i18n depends on nothing', async () => {
@@ -34,7 +34,7 @@ describe('module boundaries (fixtures that must be rejected)', () => {
   it('apps cannot import other apps nor deep-import a package', async () => {
     const mobile = `${ROOT}apps/mobile`;
     expect(await rejected('src/x.ts', "import '../../../desktop/src/index';", mobile)).toBeDefined();
-    expect(await rejected('src/x.ts', "import '../../../../packages/messaging-domain/src/onboarding';", mobile)).toBeDefined();
+    expect(await rejected('src/x.ts', "import '../../../../domains/messaging/src/onboarding';", mobile)).toBeDefined();
   }, TIMEOUT_MS);
 
   it('allowed edges stay allowed', async () => {

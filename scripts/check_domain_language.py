@@ -1,4 +1,4 @@
-"""Fails when a Matrix-specific term leaks into packages/messaging-domain/src (ubiquitous language).
+"""Fails when a Matrix-specific term leaks into any domains/*/src (ubiquitous language).
 Known leftovers live in scripts/domain-language.allowlist.json; see docs/CONVENTIONS.md#linguagem-ubíqua."""
 import json
 import re
@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOMAIN_SRC = "packages/messaging-domain/src"
+DOMAINS_DIR = "domains"
 ALLOWLIST = "scripts/domain-language.allowlist.json"
 MATRIX_TERMS = re.compile(r"matrix|homeserver|localpart|@unomed|(?<![A-Za-z])nio(?![a-z])", re.IGNORECASE)
 
@@ -41,7 +41,7 @@ def scan(domain_dir: Path, allowed: list[str]) -> list[str]:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     allowed = load_allowlist(ROOT / ALLOWLIST)
-    report = scan(ROOT / DOMAIN_SRC, allowed)
+    report = [line for src in sorted((ROOT / DOMAINS_DIR).glob("*/src")) for line in scan(src, allowed)]
     print("\n".join(report))
     print(f"check_domain_language: {len(report)} violação(ões), {len(allowed)} na allowlist (TODO renomear)")
     return 1 if report else 0

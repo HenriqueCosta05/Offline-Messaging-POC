@@ -2,7 +2,7 @@ name: Desktop build
 
 on:
   pull_request:
-    paths: ["apps/desktop/**", "apps/mobile/**", "packages/**", ".github/workflows/desktop.yml"]
+    paths: ["apps/desktop/**", "apps/mobile/**", "domains/**", "packages/**", ".github/workflows/desktop.yml"]
 
 permissions:
   contents: read

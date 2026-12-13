@@ -2,8 +2,8 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "messaging-domain",
   "projectType": "library",
-  "sourceRoot": "packages/messaging-domain/src",
-  "tags": ["type:domain"],
+  "sourceRoot": "domains/messaging/src",
+  "tags": ["scope:messaging", "type:domain"],
   "targets": {
     "lint": { "executor": "nx:run-commands", "options": { "command": "eslint . --max-warnings=0", "cwd": "{projectRoot}" } },
     "typecheck": { "executor": "nx:run-commands", "options": { "command": "tsc -p tsconfig.json", "cwd": "{projectRoot}" } },

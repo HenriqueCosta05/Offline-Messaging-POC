@@ -40,4 +40,4 @@ v0.35.1 publishes wheels for macOS arm64 (macOS 14+), Linux x86_64 and aarch64 (
 | frame `neighbor_lost` | event `neighbor_lost` (`peer_id`) |
 | frame `message_received` | event `message_received` |
 | frame `delivery_status` | `message_delivered` is delivered, `message_failed` is failed, the non-terminal events are pending |
-| `MessagingPort` (`packages/messaging-domain/src/ports`) | Not the mesh directly. A mesh adapter would implement it over the bridge WebSocket. No such adapter exists yet. |
+| `MessagingPort` (`domains/messaging/src/ports`) | Not the mesh directly. A mesh adapter would implement it over the bridge WebSocket. No such adapter exists yet. |

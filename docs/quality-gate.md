@@ -40,7 +40,7 @@ Each section says what the check catches, its threshold and why, how to run it a
 
 ### Ubiquitous language in the domain
 
-- **What it catches:** a Matrix-specific word inside `packages/messaging-domain/src`. The domain must stay neutral, because Matrix is [one implementation of the ports](architecture.md#ports-and-adapters).
+- **What it catches:** a Matrix-specific word inside `domains/messaging/src`. The domain must stay neutral, because Matrix is [one implementation of the ports](architecture.md#ports-and-adapters).
 - **Banned words:** `matrix`, `homeserver`, `localpart`, `@unomed` and `nio`. The match ignores case.
 - **Allowlist:** `scripts/domain-language.allowlist.json` lists identifiers that may stay for now. It has two: `homeserver` and `localpartOf`. This is tracked debt. Rename them to neutral terms, then empty the list.
 - **Run alone:** `python -m scripts.check_domain_language`

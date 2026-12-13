@@ -1,4 +1,4 @@
-// Lint config for packages/*. Apps bring their own (apps/mobile uses the Expo preset).
+// Lint config for domains/* and packages/*. Apps bring their own (apps/mobile uses the Expo preset).
 const tseslint = require('typescript-eslint');
 const { boundaries, imports, metrics } = require('./eslint.base.config.cjs');
 

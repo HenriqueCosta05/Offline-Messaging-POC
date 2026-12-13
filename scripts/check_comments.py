@@ -10,7 +10,7 @@ from pathlib import Path
 MAX_LINES = 2
 ROOT = Path(__file__).resolve().parent.parent
 PY_DIRS = ("apps/bridge", "scripts")
-TS_DIRS = ("apps/mobile/src", "packages")
+TS_DIRS = ("apps/mobile/src", "domains", "packages")
 SKIP_PARTS = {"node_modules", "dist", ".expo", "__pycache__"}
 
 

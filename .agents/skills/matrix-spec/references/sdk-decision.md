@@ -8,7 +8,7 @@ Decided by the user on 2026-12-12: E2EE on every target, with two adapters behin
 
 ## Recommendation
 
-**Do not look for one SDK for all targets. Put a `MatrixPort` in `packages/messaging-domain` and write two adapters.**
+**Do not look for one SDK for all targets. Put a `MatrixPort` in `domains/messaging` and write two adapters.**
 
 - **Web (react-native-web) and Tauri webview: `matrix-js-sdk`.** It runs in a browser engine. WebAssembly exists there, so E2EE works.
 - **Native iOS/Android (Hermes): keep `@unomed/react-native-matrix-sdk` (matrix-rust-sdk bindings).** It is the only candidate that gives E2EE on Hermes without WebAssembly.

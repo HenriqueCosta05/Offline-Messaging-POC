@@ -48,4 +48,4 @@ Public servers can disable registration, require email or captcha UIA stages, an
 
 ## 11. Our language
 
-Keep the domain words (Conversation, Peer, Delivery status) in `packages/messaging-domain`. Matrix words (Room, User, receipt, event) live only inside the Matrix adapter. Convert at the port boundary.
+Keep the domain words (Conversation, Peer, Delivery status) in `domains/messaging`. Matrix words (Room, User, receipt, event) live only inside the Matrix adapter. Convert at the port boundary.

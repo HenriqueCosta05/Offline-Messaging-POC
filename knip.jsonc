@@ -17,6 +17,7 @@
     },
     // Vitest aliases load src/test/* stubs and react-native-web by string; nothing imports them.
     "packages/ui": { "entry": ["src/test/*.{ts,tsx}"], "project": ["src/**/*.{ts,tsx}"], "ignoreDependencies": ["react-native-web"] },
+    "domains/*": { "entry": ["src/testing/index.ts"], "project": ["src/**/*.ts"] },
     "packages/*": { "entry": ["src/testing/index.ts"], "project": ["src/**/*.ts"] },
     "tools/boundaries": { "project": ["src/**/*.ts"] }
   }
