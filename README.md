@@ -29,42 +29,13 @@ More in [Known gaps](#known-gaps).
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph clients["Clients"]
-    mobile["apps/mobile<br/>iOS, Android, web"]
-    desktop["apps/desktop<br/>Tauri shell"]
-  end
-  domain["domains/messaging<br/>ports and rules"]
-  matrixAdapter["matrix-adapter"]
-  bridgeAdapter["bridge-adapter"]
-  bridge["apps/bridge<br/>Python"]
-  hs[("Matrix homeserver")]
-  mesh(("Offline Protocol mesh"))
-
-  desktop -. "loads web export" .-> mobile
-  mobile --> matrixAdapter --> hs
-  mobile --> bridgeAdapter -- "WebSocket" --> bridge --> mesh
-  matrixAdapter --> domain
-  bridgeAdapter --> domain
-```
+![Monorepo architecture: client apps, adapters, the messaging domain, the Matrix homeserver and the bridge to the Offline Protocol mesh](docs/diagrams/architecture-overview.png)
 
 Which SDK each target uses:
 
-```mermaid
-flowchart TD
-  app["create-messaging, chosen by file extension"]
-  native[".native.ts<br/>matrix-rust-sdk<br/>iOS, Android"]
-  web[".web.ts<br/>matrix-js-sdk + crypto wasm<br/>web, Tauri"]
-  demo[".ts<br/>demo adapter<br/>tests, fallback"]
-  app --> native
-  app --> web
-  app --> demo
-  native -. "library missing" .-> demo
-  web -. "EXPO_PUBLIC_BRIDGE_URL set" .-> mesh["bridge-adapter"]
-```
+![SDK per target: create-messaging picks matrix-rust-sdk for iOS and Android, matrix-js-sdk for web and Tauri, or the demo adapter, and web can use the bridge adapter](docs/diagrams/sdk-per-target.png)
 
-Standalone versions of these diagrams, with a light and an editorial layout, live in [docs/diagrams/](docs/diagrams/): [architecture overview](docs/diagrams/architecture-overview.html) and [SDK per target](docs/diagrams/sdk-per-target.html). Open them in a browser. The Mermaid blocks above stay as a fallback for GitHub.
+The editable sources are [architecture-overview.html](docs/diagrams/architecture-overview.html) and [sdk-per-target.html](docs/diagrams/sdk-per-target.html). Open them in a browser and export again after changes.
 
 The repository is an Nx monorepo. For the full map and the dependency rules, read [docs/architecture.md](docs/architecture.md).
 
