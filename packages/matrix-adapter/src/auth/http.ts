@@ -43,7 +43,7 @@ async function parse(response: Response): Promise<Json> {
   throw new ApiError(response.status, errcode, retryAfterOf(response, json));
 }
 
-/** Plain `fetch` with a timeout; transport problems become `server_unreachable`. Never logs bodies. */
+/** Plain `fetch` with a timeout; transport problems become `server_unreachable`. Logs the cause, never a body or URL. */
 export function createHttp(fetchFn: typeof fetch = fetch, timeoutMs = DEFAULT_TIMEOUT_MS): Http {
   return async (url, request = {}) => {
     const controller = new AbortController();
@@ -53,6 +53,7 @@ export function createHttp(fetchFn: typeof fetch = fetch, timeoutMs = DEFAULT_TI
       return await parse(await fetchFn(url, init as RequestInit));
     } catch (error) {
       if (error instanceof ApiError) throw error;
+      console.warn(`[auth] request failed before an answer: ${error instanceof Error ? `${error.name}: ${error.message}` : 'unknown'}`);
       throw new OnboardingFailure('server_unreachable');
     } finally {
       clearTimeout(timer);

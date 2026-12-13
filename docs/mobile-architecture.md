@@ -13,4 +13,4 @@ app/ (screens, composition) ──▶ state/ (React) ──▶ application/ ─�
 - `state/`: connects a service to React with `useSyncExternalStore`.
 - `apps/mobile/src/app/_layout.tsx` is the only place that picks concrete adapters.
 
-Since the Nx move, the domain, ports and application services live in `packages/messaging-domain`, and the Matrix adapters in `packages/matrix-adapter`. Query state is in `packages/state`, strings in `packages/i18n` and shared components in `packages/ui`. The mobile app keeps its own `adapters/`, `state/` (onboarding), `app/`, `components/` and `lib/` folders. See [architecture.md](architecture.md) for the current map.
+Since the Nx move, the domain, ports and application services live in `domains/messaging`, and the Matrix adapters in `packages/matrix-adapter`. Query state is in `packages/state`, strings in `packages/i18n` and shared components in `packages/ui`. The mobile app keeps its own `adapters/`, `state/` (onboarding), `app/`, `components/` and `lib/` folders. See [architecture.md](architecture.md) for the current map.

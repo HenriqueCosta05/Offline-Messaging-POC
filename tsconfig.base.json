@@ -11,8 +11,8 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "paths": {
-      "@offline/messaging-domain": ["./packages/messaging-domain/src/index.ts"],
-      "@offline/messaging-domain/testing": ["./packages/messaging-domain/src/testing/index.ts"],
+      "@offline/messaging-domain": ["./domains/messaging/src/index.ts"],
+      "@offline/messaging-domain/testing": ["./domains/messaging/src/testing/index.ts"],
       "@offline/matrix-adapter": ["./packages/matrix-adapter/src/index.ts"],
       "@offline/bridge-adapter": ["./packages/bridge-adapter/src/index.ts"],
       "@offline/state": ["./packages/state/src/index.ts"],

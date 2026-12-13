@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { fakeServer } from '../testing/fake-server';
 import { ApiError, createHttp, failureFrom } from './http';
@@ -47,6 +47,14 @@ describe('createHttp', () => {
   it('turns a network error into server_unreachable', async () => {
     const server = fakeServer({ [`GET ${URL_}`]: new TypeError('Network request failed') });
     await expect(createHttp(server.fetch)(URL_)).rejects.toMatchObject({ code: 'server_unreachable' });
+  });
+
+  it('logs why the request failed, without the URL', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const server = fakeServer({ [`GET ${URL_}`]: new TypeError('Failed to fetch') });
+    await expect(createHttp(server.fetch)(URL_)).rejects.toMatchObject({ code: 'server_unreachable' });
+    expect(warn).toHaveBeenCalledWith('[auth] request failed before an answer: TypeError: Failed to fetch');
+    warn.mockRestore();
   });
 
   it('aborts after the timeout', async () => {

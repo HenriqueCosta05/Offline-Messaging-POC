@@ -38,7 +38,7 @@ Six more checks run in the same gate. Details, commands and fixes are in [qualit
 | PR complexity report | Fails above 10, or when a file already above 7 on the base gets worse |
 | Nx tag check | Every Nx project has a `scope:` or `type:` tag |
 | Import cycles | No cycle inside a project |
-| Domain vocabulary | No Matrix terms in `packages/messaging-domain/src`, except the allowlist |
+| Domain vocabulary | No Matrix terms in `domains/messaging/src`, except the allowlist |
 | Duplicate code (jscpd) | No block of 5 lines and 50 tokens or more is copied |
 | Unused code (knip) | No unused files, exports, types or dependencies in TypeScript |
 
@@ -86,7 +86,7 @@ Inside `apps/mobile/src/`, the folder is the layer. ESLint fails when an import 
 | UI state | `state/` | `@/state`, `react` |
 | Composition and UI | `app/`, `components/`, `constants/`, `lib/` | everything |
 
-Domain, ports and application services moved to `packages/messaging-domain`. Nx project tags and the `@nx/enforce-module-boundaries` rule guard them. The allowed directions are in [architecture.md](architecture.md#allowed-dependencies).
+Domain, ports and application services moved to `domains/messaging`. Nx project tags and the `@nx/enforce-module-boundaries` rule guard them. The allowed directions are in [architecture.md](architecture.md#allowed-dependencies).
 
 ## Ubiquitous language
 

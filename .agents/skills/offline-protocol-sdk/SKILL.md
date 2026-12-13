@@ -11,7 +11,7 @@ Repo: https://github.com/Offline-Protocol/offline-protocol-sdk. Checked at tag `
 
 1. Cite the file path and tag for every API claim. The SDK renames things between versions (example: `app_id` became `app_label` in 0.35).
 2. Check the pinned SDK version before you copy a snippet. Snippets from older docs can fail.
-3. Keep SDK calls in one adapter (`apps/bridge/manager.py` for Python). Do not leak SDK types into `packages/messaging-domain`.
+3. Keep SDK calls in one adapter (`apps/bridge/manager.py` for Python). Do not leak SDK types into `domains/messaging`.
 4. Do not edit `apps/bridge/manager.py` from this skill. Report mismatches (see `references/bridge-mismatches.md`).
 5. Respect the license: AGPL-3.0-only or a paid commercial license. Ask the owner before shipping a closed app. See https://github.com/Offline-Protocol/offline-protocol-sdk/blob/main/docs/licensing-faq.md.
 
