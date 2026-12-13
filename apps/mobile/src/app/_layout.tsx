@@ -9,6 +9,7 @@ import { createAuthServices, readAuthConfig } from '@/adapters/create-auth';
 import { createMessagingServices } from '@/adapters/create-messaging';
 import { deviceLanguageTags } from '@/adapters/locale/device-locale';
 import { createLocaleStore } from '@/adapters/locale/create-locale-store';
+import { AppFrame } from '@/components/app-frame';
 import { AccountState } from '@/lib/account-state';
 import { LocaleProvider } from '@/lib/locale-provider';
 import { OnboardingProvider } from '@/state/onboarding-provider';
@@ -62,7 +63,9 @@ export default function RootLayout() {
       <SystemTheme>
         <OnboardingProvider flow={flow}>
           <SignedInState>
-            <AppStack />
+            <AppFrame>
+              <AppStack />
+            </AppFrame>
           </SignedInState>
         </OnboardingProvider>
       </SystemTheme>

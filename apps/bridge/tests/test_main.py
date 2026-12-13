@@ -44,3 +44,14 @@ def test_encryption_is_required_unless_disabled():
 def test_app_label_replaces_app_id_but_the_old_flag_still_works():
     assert parse_args(["--fake", "--app-label", "x"]).app_label == "x"
     assert parse_args(["--fake", "--app-id", "y"]).app_label == "y"
+
+
+def test_allow_origin_is_repeatable():
+    a = parse_args(["--fake", "--allow-origin", "https://a.example", "--allow-origin", "https://b.example"])
+    assert a.allow_origin == ["https://a.example", "https://b.example"]
+
+
+def test_default_origins_cover_web_and_desktop():
+    from bridge.server import DEFAULT_ORIGINS
+
+    assert {"http://localhost:8082", "http://localhost:8081", "tauri://localhost"} <= set(DEFAULT_ORIGINS)

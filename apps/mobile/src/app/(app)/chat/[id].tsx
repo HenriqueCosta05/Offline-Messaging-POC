@@ -2,7 +2,7 @@ import { useLocale, useTranslation } from '@offline/i18n';
 import { useConnectionStatus, useConversations, useMarkRead, useMessages, usePorts, useSecurityStatus, useSendMessage } from '@offline/state';
 import { Composer, ConnectionBanner, EmptyState, EncryptionBadge, MessageBubble, UndecryptableBubble, useTheme } from '@offline/ui';
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { FlatList, StyleSheet } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { bannerFor } from '@/lib/connection-banner';
@@ -19,7 +19,12 @@ function MissingConversation() {
 function ThreadBadge() {
   const { t } = useTranslation('security');
   const kind = encryptionKindFor(useSecurityStatus().data);
-  return kind ? <EncryptionBadge kind={kind} label={t(kind === 'encrypted' ? 'badge.encrypted' : 'badge.unverified')} /> : null;
+  if (!kind) return null;
+  return (
+    <View style={styles.badge}>
+      <EncryptionBadge kind={kind} label={t(kind === 'encrypted' ? 'badge.encrypted' : 'badge.unverified')} />
+    </View>
+  );
 }
 
 type RowProps = { item: ThreadItem; onRetry: () => void };
@@ -71,4 +76,4 @@ export default function ChatScreen() {
   return id ? <Thread conversationId={id} /> : <MissingConversation />;
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1 } });
+const styles = StyleSheet.create({ screen: { flex: 1 }, badge: { paddingHorizontal: 16, paddingVertical: 8 } });

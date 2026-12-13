@@ -8,17 +8,17 @@ The repository is an Nx monorepo. For the full map and the dependency rules, rea
 
 | Path | What it is |
 |---|---|
-| `apps/mobile/` | Expo app for iOS, Android and web. Signs in to Matrix and chats with end-to-end encryption. |
-| `apps/web/` | React 19 single-page app (Rsbuild, MUI, Redux Toolkit, react-i18next, MSW). |
+| `apps/mobile/` | Expo app for iOS, Android and web. Signs in to Matrix and chats with end-to-end encryption. The web build is a static Expo export. |
+| `apps/desktop/` | Tauri 2 shell around the static web export. See [apps/desktop/README.md](apps/desktop/README.md). |
 | `apps/bridge/` | Python WebSocket service that hosts the SDK for the browser. |
-| `packages/*` | Shared TypeScript packages: `messaging-domain`, `matrix-adapter`, `state`, `i18n`, `ui`. |
+| `packages/*` | Shared TypeScript packages: `messaging-domain`, `matrix-adapter`, `bridge-adapter`, `state`, `i18n`, `ui`. |
 | `docs/` | Architecture, Matrix, state, i18n, conventions and the quality gate. |
 | `tools/boundaries/` | Tests for the module-boundary rules. |
 
-The SDK has no browser build, so the web app talks to the bridge over `ws://127.0.0.1:8765`:
+The SDK has no browser build. The mobile app can reach the mesh through the bridge over `ws://127.0.0.1:8765`. This is opt-in (see [Mesh chat in the app](#mesh-chat-in-the-app)):
 
 ```
-browser (apps/web) <-- JSON frames over WebSocket --> apps/bridge <-- Python bindings --> Offline Protocol mesh
+apps/mobile (web) <-- JSON frames over WebSocket --> apps/bridge <-- Python bindings --> Offline Protocol mesh
 ```
 
 ## Install
@@ -38,18 +38,6 @@ pip install -r apps/bridge/requirements.txt
 cd apps && python -m bridge --fake
 ```
 
-**Web.** Start the bridge first, then run this in a second terminal. It serves <http://localhost:5173>.
-
-```bash
-cd apps/web && npm run dev
-```
-
-You can also skip Python. `npm run dev:mock` emulates the bridge in the browser with MSW:
-
-```bash
-cd apps/web && npm run dev:mock
-```
-
 **Mobile and web (Expo).** This copies the crypto `.wasm` into `public/` and starts the Expo dev server. Press `w` for the browser:
 
 ```bash
@@ -66,7 +54,18 @@ npm run ios            # expo start --dev-client, after a dev client is installe
 
 In Expo Go and on a device without the native library, the app falls back to a demo chat and shows a notice. The Android build has no x86_64 library, so an x86_64 emulator gets the demo chat too.
 
-The same targets work through Nx from the repo root, for example `npx nx run mobile:start`. `npx nx run mobile:export-web` builds the web export.
+The same targets work through Nx from the repo root, for example `npx nx run mobile:start`.
+
+**Web export.** The web app is a static export of `apps/mobile`. It has no server code. The commands run from the repo root:
+
+```bash
+npx nx run mobile:build-web   # export to apps/mobile/dist, then scripts/check-export.mjs
+npx nx run mobile:serve-web   # build, then serve dist/ on http://localhost:8082
+```
+
+`mobile:export-web` is the same build. The check fails if `android/` or `ios/` is in the export, or if the crypto `.wasm` is missing. Details are in [docs/web.md](docs/web.md).
+
+**Desktop.** `npx nx run desktop:build` builds the web export and wraps it with Tauri. Setup, the security model and the checks are in [apps/desktop/README.md](apps/desktop/README.md).
 
 **Config.** Set these as `EXPO_PUBLIC_*` variables before you start Expo. Details are in [docs/matrix.md](docs/matrix.md).
 
@@ -74,6 +73,7 @@ The same targets work through Nx from the repo root, for example `npx nx run mob
 |---|---|
 | `EXPO_PUBLIC_MATRIX_SERVER` | Default homeserver. Falls back to `matrix.org`. |
 | `EXPO_PUBLIC_OAUTH_CLIENT_URI` | Public page of this client. OAuth sign-in needs it. |
+| `EXPO_PUBLIC_BRIDGE_URL` | WebSocket address of the bridge. Turns on mesh chat on web and desktop. Optional. |
 | `EXPO_PUBLIC_PROVISION_URL`, `EXPO_PUBLIC_PROVISION_SERVER`, `EXPO_PUBLIC_PROVISION_TOKEN` | Phone-number provisioning through the bridge. Optional. |
 
 ## Test and check
@@ -87,7 +87,7 @@ python scripts/quality_gate.py
 Other commands:
 
 - `npm run check` runs lint, typecheck and tests on every Nx project that has those targets.
-- Web: `npm test`, `npm run typecheck` and `npm run build`, run inside `apps/web`.
+- Desktop is not in the gate. `.github/workflows/desktop.yml` runs `nx run desktop:check`, `nx run desktop:test:rust` and a debug Tauri build on pull requests.
 - Bridge tests: `python -m pytest apps/bridge/tests -c apps/bridge/pytest.ini --rootdir=.`
 
 ## Use the real mesh
@@ -113,9 +113,15 @@ Bridge flags:
 | `--no-require-encryption` | Allow plaintext. For loopback demos only. |
 | `--state-root`, `--port` | Where state is kept (default `.bridge-state`), and the WebSocket port (default 8765). |
 
-The bridge listens on `127.0.0.1` only. The browser frame `identity` carries your `off1…` address. A recipient that is not an `off1…` address gets the error code `invalid_recipient` (not in `--fake` mode).
+The bridge listens on `127.0.0.1` only. The frame `identity` carries your `off1…` address. A recipient that is not an `off1…` address gets the error code `invalid_recipient` (not in `--fake` mode).
 
 **Not verified:** the `SdkMesh` adapter has been exercised only through a fake mesh and unit tests on the event translation. It has not run against the real bindings or live peers.
+
+### Mesh chat in the app
+
+Set `EXPO_PUBLIC_BRIDGE_URL` (for example `ws://127.0.0.1:8765`) before you start or export the web app. The web adapter then uses `packages/bridge-adapter` instead of Matrix. History is kept in memory and is gone after a reload. An `invalid_recipient` error names no message, so the adapter marks the oldest sent message to a non-`off1…` address as failed.
+
+**Origins:** the bridge accepts WebSocket connections from `localhost` and `127.0.0.1` on ports 8081 (Expo dev) and 8082 (static web build), and from the Tauri window (`tauri://localhost`, `http(s)://tauri.localhost`). Add more with `--allow-origin ORIGIN` (repeatable). Nothing has connected from a real browser or the desktop window yet.
 
 ## Matrix account provisioning
 
@@ -135,16 +141,16 @@ Registration assumes the homeserver's only UIA stage is `m.login.registration_to
 
 ## Behaviour worth knowing
 
-- **Offline-first (web app):** messages and peers persist in `localStorage`. If you send while the bridge is down, the message is queued as pending. It is sent in order when the bridge reconnects.
-- **Delivery states:** pending (queued), sent (handed to the bridge), delivered or failed (reported by the mesh). "Sent" has no acknowledgement. A message handed to a bridge that dies right after stays "sent". On Matrix, "delivered" means read by someone. See [docs/matrix.md](docs/matrix.md#delivery-status).
-- **Security:** the bridge binds to loopback only. It rejects WebSocket connections whose Origin is not `http://localhost:5173` or `http://127.0.0.1:5173`.
-- **Config:** `PUBLIC_BRIDGE_URL` overrides the WebSocket address.
+- **Delivery states:** pending (queued), sent (handed to the transport), delivered or failed (reported by the mesh). "Sent" has no acknowledgement. On Matrix, "delivered" means read by someone. See [docs/matrix.md](docs/matrix.md#delivery-status) and [docs/state.md](docs/state.md#offline-sends).
+- **Offline sends:** the query cache is in memory. A message still `pending` when the app closes is lost. The old web app kept messages in `localStorage` and the dev mock in MSW. Both were removed with `apps/web`.
+- **Security:** the bridge binds to loopback only. It rejects WebSocket connections whose Origin is not on its allow-list (see above).
 
 ## Known gaps
 
 - Nothing has run on an iOS or Android device. Native code is covered by unit tests with fakes and by type checks.
 - The live test against matrix.org has not run. It needs two test accounts, and password login may be refused. See [docs/matrix.md](docs/matrix.md#run-the-live-tests).
 - Interactive device verification, typing indicators and rate-limit retry are not built.
+- Phases 3 (web) and 4 (desktop) are built and unit-tested. Nobody has opened the web export in a browser against matrix.org. Nobody has run `tauri dev`, built a bundle, signed in through the desktop OAuth flow or started a second instance. See [docs/web.md](docs/web.md) and [apps/desktop/README.md](apps/desktop/README.md).
 - On web, the session and crypto store are in memory. A reload is a new device, and only the recovery key restores history.
 - The recovery key is shown once and kept in memory. If you leave the screen before you confirm, it is lost.
 - `@unomed/react-native-matrix-sdk` is still a `devDependency` of `matrix-adapter`.
@@ -159,5 +165,6 @@ Registration assumes the homeserver's only UIA stage is `m.login.registration_to
 - [docs/CONVENTIONS.md](docs/CONVENTIONS.md): quality gate rules and ubiquitous language.
 - [docs/quality-gate.md](docs/quality-gate.md): every gate check, the CI workflow and how to require it on GitHub.
 - [docs/mobile-architecture.md](docs/mobile-architecture.md): layers inside the mobile app.
-- Each app has a short README: [apps/mobile](apps/mobile/README.md).
+- [docs/web.md](docs/web.md): the static web export.
+- Each app has a short README: [apps/mobile](apps/mobile/README.md), [apps/desktop](apps/desktop/README.md).
 - `docs/superpowers/`: historical specs and plans, written in Portuguese before the Nx move.

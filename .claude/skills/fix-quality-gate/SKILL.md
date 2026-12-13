@@ -11,7 +11,7 @@ As regras e os limites estão em `docs/CONVENTIONS.md`. Leia esse arquivo antes 
 
 Nada disso vale como correção:
 
-- desligar regra (`eslint-disable`, `# noqa`, `oxlint-disable`, `// @ts-ignore`, `# type: ignore`) ou editar `ruff.toml`, `.oxlintrc.json`, `eslint.config.js`, `vitest.config.*` ou `bridge/pytest.ini`;
+- desligar regra (`eslint-disable`, `# noqa`, `// @ts-ignore`, `# type: ignore`) ou editar `ruff.toml`, `eslint.config.js`, `vitest.config.*` ou `bridge/pytest.ini`;
 - baixar o limite de cobertura, mexer em `exclude` ou `omit`, ou tirar um check de `scripts/quality_gate.py`;
 - apagar ou pular testes (`skip`, `xfail`, `.only`), ou escrever teste sem asserção só para cobrir linha;
 - tirar uma pasta da lista de `scripts/check_comments.py` ou de `scripts/check_layers.py`.
@@ -33,17 +33,16 @@ Se a única saída for mudar uma regra, pare e pergunte ao usuário.
 |---|---|---|
 | bridge: ruff | `python -m ruff check .` | Rode `ruff check --fix` primeiro. Complexidade (`C901`, `PLR0912/0915`): extraia funções com nome de intenção, troque `if` aninhado por guard clause e cadeias de `if/elif` por dicionário de despacho. `E501`: quebre a expressão, não o nome. |
 | bridge: camadas | `python scripts/check_layers.py` | Mova o import de adaptador para trás de uma porta (`Protocol`) em `bridge/protocol.py` e injete a implementação em `bridge/__main__.py`. |
-| bridge/web/mobile: cobertura | ver abaixo | Leia o relatório `term-missing` ou v8 e escreva testes de comportamento para as linhas e branches que faltam. Siga `~/.claude/prompts/generate-tests.md` e use os fakes que já existem (`mobile/src/test/fakes.ts`). |
+| bridge/mobile/packages: cobertura | ver abaixo | Leia o relatório `term-missing` ou v8 e escreva testes de comportamento para as linhas e branches que faltam. Siga `~/.claude/prompts/generate-tests.md` e use os fakes que já existem (`mobile/src/test/fakes.ts`). |
 | repo: comentários | `python scripts/check_comments.py` | Encurte o bloco para até 2 linhas com o porquê. Mova o detalhe para `docs/` e deixe uma linha apontando para ele (`# Ver docs/X.md#secao.`). Em docstring, a linha em branco também conta. |
 | repo: testes dos scripts | `python -m pytest scripts/tests -q` | Corrija o script, não o teste, a menos que o teste contradiga `docs/CONVENTIONS.md`. |
-| web: oxlint | `npm run lint` em `web/` | Mesmas técnicas do ruff. Parsers com muitos `case` viram um mapa `tipo → função`. |
 | mobile: eslint | `npm run lint -- --max-warnings=0` em `mobile/` | Import fora da camada: siga a tabela "Mobile" em `docs/CONVENTIONS.md` e mova a lógica para a camada certa, ou crie uma porta. Ternário aninhado: extraia função ou use mapa. |
 | mobile: tsc | `npm run typecheck` em `mobile/` | Corrija o tipo na origem. Não use `any` nem `as` para calar o erro. |
 | testes (pytest/vitest) | `test:coverage` / pytest | Descubra se o bug está no código ou no teste. Corrija o código quando o teste descreve o comportamento documentado. |
 
 Comandos de cobertura:
 - **bridge:** `python -m pytest bridge/tests -c bridge/pytest.ini --rootdir=. --cov=bridge --cov-branch --cov-report=term-missing`
-- **web/mobile:** `npm run test:coverage`
+- **mobile/packages:** `npm run test:coverage`
 
 O `npm` pode não estar no PATH. Nesse caso use `fnm exec --using=default cmd /c "npm run <script>"`, que é o mesmo fallback do `quality_gate.py`.
 

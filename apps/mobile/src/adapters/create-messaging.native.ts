@@ -2,6 +2,7 @@ import { MatrixAuth } from '@offline/matrix-adapter';
 import type { AuthSession, CredentialStore } from '@offline/messaging-domain';
 
 import { SecureCredentialStore } from '@/adapters/credentials/secure-credential-store';
+import { bridgeUrl, createMeshServices } from '@/adapters/create-mesh-messaging';
 import { createDemoMessaging } from '@/adapters/demo/demo-messaging';
 import type { MessagingServices } from '@/adapters/messaging-services';
 import { appLifecycle } from '@/adapters/native/app-lifecycle';
@@ -58,6 +59,8 @@ export function createMessagingServices(
   store: CredentialStore = new SecureCredentialStore(),
   load: () => NativeModule = loadNativeModule,
 ): MessagingServices {
+  const mesh = bridgeUrl();
+  if (mesh) return createMeshServices(userId, mesh);
   try {
     return nativeServices(userId, store, load());
   } catch (error) {

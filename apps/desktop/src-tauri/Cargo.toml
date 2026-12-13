@@ -1,0 +1,29 @@
+[package]
+name = "offline-protocol-desktop"
+version = "0.1.0"
+description = "Desktop shell for the Offline Protocol POC"
+edition = "2021"
+rust-version = "1.77"
+publish = false
+
+[lib]
+name = "desktop_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-opener = "2"
+serde_json = "1"
+url = "2"
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+
+[profile.release]
+lto = true
+opt-level = "s"
+strip = true

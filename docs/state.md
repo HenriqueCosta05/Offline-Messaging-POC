@@ -44,7 +44,7 @@ So `useSendMessage` writes the message as `pending` at once. If the port reports
 
 Retries cover transport errors only. A `MessagingFailure` is final. There are 3 attempts with a back-off from 1 s to 30 s.
 
-**The cache lives in memory.** There is no persister. A message that is still `pending` when the app closes is lost from the queue. Sent history comes back from the adapter on the next launch (the native adapter keeps its own store). The mesh bridge in `apps/web` has its own queue, in `localStorage`.
+**The cache lives in memory.** There is no persister. A message that is still `pending` when the app closes is lost from the queue. Sent history comes back from the adapter on the next launch (the native adapter keeps its own store). The mesh adapter (`packages/bridge-adapter`) keeps its history and its pending queue in memory too.
 
 ## Secrets stay out of the cache
 

@@ -1,6 +1,6 @@
 # Quality gate
 
-The gate is one command. It runs 18 checks and exits with a non-zero code if any of them fails.
+The gate is one command. It runs 16 checks and exits with a non-zero code if any of them fails.
 
 ```bash
 python scripts/quality_gate.py
@@ -33,7 +33,7 @@ Each section says what the check catches, its threshold and why, how to run it a
 ### Import cycles inside a project
 
 - **What it catches:** file A imports file B, and B leads back to A, inside one project. Cycles between projects are already caught by the Nx boundary rule.
-- **How:** dependency-cruiser (`.dependency-cruiser.cjs`) runs once for each project that has its own `tsconfig.json`. A small Python check finds cycles in `apps/bridge`. Type-only imports do not count, because the build erases them and they cannot cause a runtime cycle. The web app's Redux `RootState` pattern depends on this.
+- **How:** dependency-cruiser (`.dependency-cruiser.cjs`) runs once for each project that has its own `tsconfig.json`. A small Python check finds cycles in `apps/bridge`. Type-only imports do not count, because the build erases them and they cannot cause a runtime cycle.
 - **Why not madge:** madge needs TypeScript 5, and the repo uses TypeScript 6 and 7.
 - **Run alone:** `npm run cycles -- <folder>` for one TypeScript folder, or `python -m scripts.check_architecture cycles` for all of them.
 - **Fix:** move the shared piece into a third module that both sides import.
@@ -71,12 +71,13 @@ These run inside the normal lint step, so they need no separate command.
 | `no-self-import` | all TypeScript | A file importing itself |
 | `no-useless-path-segments` | packages, tools, mobile (ESLint) | Paths like `./a/../b` |
 
-Packages, tools and mobile use `eslint-plugin-import-x` with the settings in `eslint.base.config.cjs`. The web app uses oxlint, which has the first three rules but not `no-useless-path-segments`. Run it with `npx nx run <project>:lint`. To fix a failure, merge duplicate imports, shorten the path, or break the cycle as described above.
+All TypeScript projects use `eslint-plugin-import-x` with the settings in `eslint.base.config.cjs`. Run it with `npx nx run <project>:lint`. To fix a failure, merge duplicate imports, shorten the path, or break the cycle as described above.
 
 ## What the gate does not run
 
 - **Live Matrix tests.** `npx nx run matrix-adapter:test:live` needs two real accounts and `MATRIX_TEST_USER_A` / `MATRIX_TEST_USER_B`. It is opt-in. See [matrix.md](matrix.md#run-the-live-tests).
 - **Anything on a device.** The gate runs unit tests with fakes, lint and type checks. No iOS, Android or browser run is part of it.
+- **The desktop app.** `apps/desktop` is Rust and needs system libraries. `.github/workflows/desktop.yml` runs `nx run desktop:check`, `nx run desktop:test:rust` and a debug Tauri build on pull requests. The gate does not.
 - **Docs.** No check lints prose or links in `docs/`. Check them by hand.
 
 ## Run it in CI
@@ -93,7 +94,7 @@ git config core.hooksPath .githooks
 
 ## Make the check required in GitHub
 
-The workflow has one job, named **Quality gate**. That is the only status check you need to require. It covers all 18 checks.
+The workflow has one job, named **Quality gate**. That is the only status check you need to require. It covers all 16 checks.
 
 1. Open the repository on GitHub, then **Settings** and **Branches**.
 2. Under **Branch protection rules**, add a rule for `main` (or edit the existing one).

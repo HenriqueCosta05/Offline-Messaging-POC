@@ -35,7 +35,7 @@ const layer = (folder, { allowed, frameworks = [] }) => ({
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ["dist/*", "coverage/*"] },
+  { ignores: ["dist/*", "coverage/*", ".expo/*"] },
   boundaries,
   imports,
   ...metrics,

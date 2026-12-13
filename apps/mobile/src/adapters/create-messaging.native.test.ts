@@ -2,6 +2,7 @@ import { Secret, type AuthSession, type CredentialStore, type StoredAccount } fr
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({ create: vi.fn(), open: vi.fn(), restore: vi.fn() }));
+vi.mock('@offline/bridge-adapter', () => ({ createMeshMessaging: () => ({ messaging: { selfId: 'mesh' }, dispose: () => {} }), globalSocketFactory: () => null }));
 vi.mock('@offline/matrix-adapter', () => ({ MatrixAuth: class { restore = native.restore } }));
 vi.mock('@/adapters/native/expo-storage', () => ({ expoStorageDeps: () => ({ tag: 'deps' }) }));
 vi.mock('@/adapters/native/app-lifecycle', () => ({ appLifecycle: { tag: 'lifecycle' } }));
@@ -115,5 +116,14 @@ describe('createMessagingServices (native library cannot load)', () => {
       throw 'boom';
     }).dispose();
     expect(String(warn.mock.calls[0][0])).toContain('unknown');
+  });
+});
+
+describe('mesh bridge opt-in', () => {
+  it('uses the mesh adapter, without keys, when EXPO_PUBLIC_BRIDGE_URL is set', () => {
+    vi.stubEnv('EXPO_PUBLIC_BRIDGE_URL', 'ws://127.0.0.1:8765');
+    const services = make(memoryStore(null));
+    vi.unstubAllEnvs();
+    expect(services).toMatchObject({ messaging: { selfId: 'mesh' }, security: null, demo: null });
   });
 });
