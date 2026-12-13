@@ -21,6 +21,8 @@ This repository is an Nx monorepo. It holds three apps, one domain and five shar
 
 ## Overview
 
+A standalone version of this overview is in [diagrams/architecture-overview.html](diagrams/architecture-overview.html).
+
 ```mermaid
 flowchart TB
   subgraph apps
@@ -152,6 +154,8 @@ flowchart TD
 `AppStateProvider` is keyed by the account id. A new sign-in remounts it, so one account's chats never show up under another. See [state.md](state.md).
 
 ## Send flow
+
+A standalone version of this sequence is in [diagrams/send-flow.html](diagrams/send-flow.html).
 
 ```mermaid
 sequenceDiagram

@@ -64,6 +64,8 @@ flowchart TD
   web -. "EXPO_PUBLIC_BRIDGE_URL set" .-> mesh["bridge-adapter"]
 ```
 
+Standalone versions of these diagrams, with a light and an editorial layout, live in [docs/diagrams/](docs/diagrams/): [architecture overview](docs/diagrams/architecture-overview.html) and [SDK per target](docs/diagrams/sdk-per-target.html). Open them in a browser. The Mermaid blocks above stay as a fallback for GitHub.
+
 The repository is an Nx monorepo. For the full map and the dependency rules, read [docs/architecture.md](docs/architecture.md).
 
 | Path | What it is |
