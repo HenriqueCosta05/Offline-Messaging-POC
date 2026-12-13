@@ -20,5 +20,6 @@ Read these next:
 - [Architecture](../../docs/architecture.md): packages, ports and the provider tree.
 - [Matrix](../../docs/matrix.md): servers, sign-in, encryption and the live tests.
 - [Web](../../docs/web.md) and [Desktop](../desktop/README.md).
+- [EAS builds](../../docs/eas.md).
 - [State](../../docs/state.md) and [i18n](../../docs/i18n.md).
 - [Mobile layers](../../docs/mobile-architecture.md).
