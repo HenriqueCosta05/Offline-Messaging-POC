@@ -167,4 +167,3 @@ Registration assumes the homeserver's only UIA stage is `m.login.registration_to
 - [docs/mobile-architecture.md](docs/mobile-architecture.md): layers inside the mobile app.
 - [docs/web.md](docs/web.md): the static web export.
 - Each app has a short README: [apps/mobile](apps/mobile/README.md), [apps/desktop](apps/desktop/README.md).
-- `docs/superpowers/`: historical specs and plans, written in Portuguese before the Nx move.

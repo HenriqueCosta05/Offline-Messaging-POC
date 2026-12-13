@@ -47,6 +47,3 @@ export function parseSession(raw: string): AuthSession | null {
     return null;
   }
 }
-
-export const isExpired = (session: AuthSession, now: number, skewMs = 60_000) =>
-  session.expiresAt !== null && now + skewMs >= session.expiresAt;
