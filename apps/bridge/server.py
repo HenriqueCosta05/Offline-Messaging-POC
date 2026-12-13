@@ -13,7 +13,12 @@ from .protocol import MeshPort, ProtocolError, parse_command
 
 log = logging.getLogger("bridge")
 LOOPBACK = "127.0.0.1"  # the bridge never listens beyond this machine
-DEFAULT_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
+# Expo dev (8081), the static web build (8082) and the Tauri window.
+DEFAULT_ORIGINS = (
+    "http://localhost:8081", "http://127.0.0.1:8081",
+    "http://localhost:8082", "http://127.0.0.1:8082",
+    "tauri://localhost", "http://tauri.localhost", "https://tauri.localhost",
+)
 
 
 def error_frame(code: str, message: str) -> str:

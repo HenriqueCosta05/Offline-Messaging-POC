@@ -7,7 +7,7 @@ import aiohttp
 
 from .manager import DEFAULT_PENDING_TTL_MS, FakeMesh, MeshSettings, SdkMesh
 from .provision_config import ProvisionOptions, build_app, start_http
-from .server import serve
+from .server import DEFAULT_ORIGINS, serve
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -22,6 +22,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--no-require-encryption", dest="require_encryption", action="store_false",
                    help="allow plaintext (loopback demos only)")
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument(
+        "--allow-origin", action="append", default=[], metavar="ORIGIN", help="extra browser origin, repeatable"
+    )
     p.add_argument("--matrix-homeserver", metavar="URL", help="homeserver where accounts are registered")
     p.add_argument("--matrix-public-url", metavar="URL", help="homeserver URL the phone can reach")
     p.add_argument("--fake-matrix", action="store_true", help="in-memory Matrix registrar")
@@ -45,7 +48,8 @@ async def main() -> None:
     mesh = FakeMesh() if a.fake else SdkMesh(settings)
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
         app = build_app(provision_options(a), os.environ, session)
-        server = await serve(mesh, port=a.port, strict_recipient=not a.fake)
+        origins = (*DEFAULT_ORIGINS, *a.allow_origin)
+        server = await serve(mesh, port=a.port, allowed_origins=origins, strict_recipient=not a.fake)
         print(f"bridge listening on ws://127.0.0.1:{a.port} ({'fake' if a.fake else 'sdk'})")
         if app is not None:
             await start_http(app, a.provision_host, a.provision_port)
