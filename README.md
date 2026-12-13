@@ -1,8 +1,68 @@
 # Offline Protocol messaging PoC
 
+[![Quality gate](https://github.com/HenriqueCosta05/Offline-Messaging-POC/actions/workflows/quality-gate.yml/badge.svg)](https://github.com/HenriqueCosta05/Offline-Messaging-POC/actions/workflows/quality-gate.yml)
+[![Desktop build](https://github.com/HenriqueCosta05/Offline-Messaging-POC/actions/workflows/desktop.yml/badge.svg)](https://github.com/HenriqueCosta05/Offline-Messaging-POC/actions/workflows/desktop.yml)
+![Status: proof of concept](https://img.shields.io/badge/status-proof%20of%20concept-orange)
+![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo)
+![React Native 0.88](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=white)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Nx](https://img.shields.io/badge/monorepo-Nx-143055?logo=nx)
+![Coverage gate 80%](https://img.shields.io/badge/coverage%20gate-%E2%89%A5%2080%25-brightgreen)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
 A proof of concept for messaging that works without the internet. Devices talk over the Offline Protocol mesh (Bluetooth LE and Wi-Fi Direct). Accounts and encrypted chats use Matrix.
 
-**Status:** the code is unit-tested, but nothing has run on a real iOS or Android device, and the app has not signed in to matrix.org. See [Known gaps](#known-gaps).
+## Status
+
+The quality gate passes. Nothing has run on a real iOS or Android device, and the app has not signed in to matrix.org.
+
+| Target | State |
+|---|---|
+| Mobile (Android, iOS) | Unit-tested. Never run on a device. An x86_64 emulator gets the demo chat, because the native library has no x86_64 build. |
+| Web | Static export builds. The dev server runs. Sign-in is not confirmed against a homeserver. |
+| Desktop (Tauri) | `tauri dev` opens the window. The prototype-freeze login crash is fixed. No production bundle has been built. |
+| Bridge (Python) | Tested with a fake mesh. Never run against the real SDK or live peers. |
+| EAS builds | Profiles exist ([docs/eas.md](docs/eas.md)). No build has been uploaded. iOS device builds need an Apple Developer account. |
+
+More in [Known gaps](#known-gaps).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph clients["Clients"]
+    mobile["apps/mobile<br/>iOS, Android, web"]
+    desktop["apps/desktop<br/>Tauri shell"]
+  end
+  domain["domains/messaging<br/>ports and rules"]
+  matrixAdapter["matrix-adapter"]
+  bridgeAdapter["bridge-adapter"]
+  bridge["apps/bridge<br/>Python"]
+  hs[("Matrix homeserver")]
+  mesh(("Offline Protocol mesh"))
+
+  desktop -. "loads web export" .-> mobile
+  mobile --> matrixAdapter --> hs
+  mobile --> bridgeAdapter -- "WebSocket" --> bridge --> mesh
+  matrixAdapter --> domain
+  bridgeAdapter --> domain
+```
+
+Which SDK each target uses:
+
+```mermaid
+flowchart TD
+  app["create-messaging, chosen by file extension"]
+  native[".native.ts<br/>matrix-rust-sdk<br/>iOS, Android"]
+  web[".web.ts<br/>matrix-js-sdk + crypto wasm<br/>web, Tauri"]
+  demo[".ts<br/>demo adapter<br/>tests, fallback"]
+  app --> native
+  app --> web
+  app --> demo
+  native -. "library missing" .-> demo
+  web -. "EXPO_PUBLIC_BRIDGE_URL set" .-> mesh["bridge-adapter"]
+```
 
 The repository is an Nx monorepo. For the full map and the dependency rules, read [docs/architecture.md](docs/architecture.md).
 
@@ -11,7 +71,8 @@ The repository is an Nx monorepo. For the full map and the dependency rules, rea
 | `apps/mobile/` | Expo app for iOS, Android and web. Signs in to Matrix and chats with end-to-end encryption. The web build is a static Expo export. |
 | `apps/desktop/` | Tauri 2 shell around the static web export. See [apps/desktop/README.md](apps/desktop/README.md). |
 | `apps/bridge/` | Python WebSocket service that hosts the SDK for the browser. |
-| `packages/*` | Shared TypeScript packages: `messaging-domain`, `matrix-adapter`, `bridge-adapter`, `state`, `i18n`, `ui`. |
+| `domains/messaging/` | The messaging domain: rules, ports and application services. Pure TypeScript. Offline protocol and calls would get their own folder here. |
+| `packages/*` | Shared TypeScript packages: `matrix-adapter`, `bridge-adapter`, `state`, `i18n`, `ui`. |
 | `docs/` | Architecture, Matrix, state, i18n, conventions and the quality gate. |
 | `tools/boundaries/` | Tests for the module-boundary rules. |
 
@@ -55,6 +116,8 @@ npm run ios            # expo start --dev-client, after a dev client is installe
 In Expo Go and on a device without the native library, the app falls back to a demo chat and shows a notice. The Android build has no x86_64 library, so an x86_64 emulator gets the demo chat too.
 
 The same targets work through Nx from the repo root, for example `npx nx run mobile:start`.
+
+**EAS builds.** Profiles for Android and iOS are in `apps/mobile/eas.json`. iOS device builds need an Apple Developer account. See [docs/eas.md](docs/eas.md).
 
 **Web export.** The web app is a static export of `apps/mobile`. It has no server code. The commands run from the repo root:
 
@@ -150,7 +213,8 @@ Registration assumes the homeserver's only UIA stage is `m.login.registration_to
 - Nothing has run on an iOS or Android device. Native code is covered by unit tests with fakes and by type checks.
 - The live test against matrix.org has not run. It needs two test accounts, and password login may be refused. See [docs/matrix.md](docs/matrix.md#run-the-live-tests).
 - Interactive device verification, typing indicators and rate-limit retry are not built.
-- Phases 3 (web) and 4 (desktop) are built and unit-tested. Nobody has opened the web export in a browser against matrix.org. Nobody has run `tauri dev`, built a bundle, signed in through the desktop OAuth flow or started a second instance. See [docs/web.md](docs/web.md) and [apps/desktop/README.md](apps/desktop/README.md).
+- Phases 3 (web) and 4 (desktop) are built and unit-tested. `tauri dev` opens. Nobody has opened the web export against matrix.org, built a Tauri bundle, signed in through the desktop OAuth flow or started a second instance.
+- Desktop runs with `freezePrototype` off, because `matrix-widget-api` assigns `toString` on a plain object. See [apps/desktop/README.md](apps/desktop/README.md). See [docs/web.md](docs/web.md) and [apps/desktop/README.md](apps/desktop/README.md).
 - On web, the session and crypto store are in memory. A reload is a new device, and only the recovery key restores history.
 - The recovery key is shown once and kept in memory. If you leave the screen before you confirm, it is lost.
 - `@unomed/react-native-matrix-sdk` is still a `devDependency` of `matrix-adapter`.
@@ -158,7 +222,7 @@ Registration assumes the homeserver's only UIA stage is `m.login.registration_to
 
 ## More documentation
 
-- [docs/architecture.md](docs/architecture.md): monorepo map, dependency rules, ports, provider tree, phases.
+- [docs/architecture.md](docs/architecture.md): monorepo map, diagrams, dependency rules, ports, provider tree, how to add a domain, phases.
 - [docs/matrix.md](docs/matrix.md): the matrix.org decision, sign-in, encryption limits, delivery status and the live tests.
 - [docs/state.md](docs/state.md): hooks, the one query cache keyed by account, offline sends.
 - [docs/i18n.md](docs/i18n.md): add a string or a locale, and the parity rules.
@@ -166,4 +230,5 @@ Registration assumes the homeserver's only UIA stage is `m.login.registration_to
 - [docs/quality-gate.md](docs/quality-gate.md): every gate check, the CI workflow and how to require it on GitHub.
 - [docs/mobile-architecture.md](docs/mobile-architecture.md): layers inside the mobile app.
 - [docs/web.md](docs/web.md): the static web export.
+- [docs/eas.md](docs/eas.md): EAS build and submit profiles.
 - Each app has a short README: [apps/mobile](apps/mobile/README.md), [apps/desktop](apps/desktop/README.md).
