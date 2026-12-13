@@ -1,5 +1,5 @@
 """Account provisioning rules: phone identity, Matrix username and derived password.
-Contract: docs/superpowers/specs/2026-11-02-matrix-onboarding-design.md."""
+Contract: docs/matrix.md."""
 import asyncio
 import base64
 import hashlib
