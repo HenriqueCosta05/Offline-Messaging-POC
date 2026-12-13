@@ -15,7 +15,7 @@
       { "label": "main", "title": "Offline Protocol POC", "width": 1100, "height": 760, "minWidth": 420, "minHeight": 600, "useHttpsScheme": true }
     ],
     "security": {
-      "freezePrototype": true,
+      "freezePrototype": false,
       "csp": {
         "default-src": "'self'",
         "script-src": "'self' 'wasm-unsafe-eval'",
@@ -23,7 +23,7 @@
         "img-src": "'self' data: blob: https:",
         "media-src": "'self' blob: https:",
         "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost https: ws://127.0.0.1:*",
+        "connect-src": "'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:* http://*.local:* ws://127.0.0.1:*",
         "worker-src": "'self' blob:",
         "object-src": "'none'",
         "frame-src": "'none'",
@@ -36,7 +36,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob: https: http://localhost:8081",
         "font-src": "'self' data: http://localhost:8081",
-        "connect-src": "'self' ipc: http://ipc.localhost https: http://localhost:8081 ws://localhost:8081 ws://127.0.0.1:*",
+        "connect-src": "'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:* http://*.local:* ws://localhost:8081 ws://127.0.0.1:*",
         "worker-src": "'self' blob:",
         "object-src": "'none'",
         "frame-src": "'none'",
