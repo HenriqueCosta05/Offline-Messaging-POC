@@ -2,6 +2,7 @@ import { Secret, type AuthSession } from '@offline/messaging-domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const matrix = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock('@offline/bridge-adapter', () => ({ createMeshMessaging: () => ({ messaging: { selfId: 'mesh' }, dispose: () => {} }), globalSocketFactory: () => null }));
 vi.mock('@offline/matrix-adapter/js', () => ({ createMatrixMessaging: matrix.create }));
 vi.mock('@offline/matrix-adapter', () => ({ MatrixAuth: class {} }));
 
@@ -63,5 +64,14 @@ describe('renewStoredSession', () => {
     await webCredentials.clear();
     await renewStoredSession(session, { restore: async () => session } as never);
     expect(webCredentials.peek()?.onboarded).toBe(false);
+  });
+});
+
+describe('mesh bridge opt-in', () => {
+  it('uses the mesh adapter, without keys, when EXPO_PUBLIC_BRIDGE_URL is set', () => {
+    vi.stubEnv('EXPO_PUBLIC_BRIDGE_URL', 'ws://127.0.0.1:8765');
+    const services = createMessagingServices(session.userId);
+    vi.unstubAllEnvs();
+    expect(services).toMatchObject({ messaging: { selfId: 'mesh' }, security: null, demo: null });
   });
 });

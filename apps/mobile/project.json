@@ -11,9 +11,11 @@
     "test:coverage": { "executor": "nx:run-commands", "options": { "command": "vitest run --coverage", "cwd": "{projectRoot}" } },
     "export-web": {
       "executor": "nx:run-commands",
-      "options": { "command": "node scripts/copy-crypto-wasm.mjs && expo export -p web", "cwd": "{projectRoot}" },
+      "options": { "command": "node scripts/copy-crypto-wasm.mjs && expo export -p web && node scripts/check-export.mjs dist", "cwd": "{projectRoot}" },
       "outputs": ["{projectRoot}/dist"]
     },
+    "build-web": { "executor": "nx:run-commands", "options": { "command": "nx run mobile:export-web" }, "outputs": ["{projectRoot}/dist"] },
+    "serve-web": { "executor": "nx:run-commands", "options": { "command": "node scripts/serve-web.mjs dist 8082", "cwd": "{projectRoot}" }, "dependsOn": ["export-web"] },
     "start": { "executor": "nx:run-commands", "options": { "command": "node scripts/copy-crypto-wasm.mjs && expo start", "cwd": "{projectRoot}" } }
   }
 }
