@@ -1,0 +1,18 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "desktop",
+  "projectType": "application",
+  "sourceRoot": "apps/desktop/src-tauri/src",
+  "tags": ["scope:desktop", "type:app"],
+  "implicitDependencies": ["mobile"],
+  "targets": {
+    "dev": { "executor": "nx:run-commands", "options": { "command": "npx --yes @tauri-apps/cli@2.13.1 dev", "cwd": "{projectRoot}" } },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": { "command": "npx --yes @tauri-apps/cli@2.13.1 build", "cwd": "{projectRoot}" },
+      "outputs": ["{projectRoot}/src-tauri/target/release/bundle"]
+    },
+    "check": { "executor": "nx:run-commands", "options": { "command": "cargo check --locked --manifest-path src-tauri/Cargo.toml --all-targets", "cwd": "{projectRoot}" } },
+    "test:rust": { "executor": "nx:run-commands", "options": { "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml", "cwd": "{projectRoot}" } }
+  }
+}
