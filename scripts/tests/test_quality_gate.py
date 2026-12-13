@@ -5,8 +5,8 @@ from scripts import quality_gate as qg
 
 def test_nx_run_always_uses_run_many_with_the_project_filter(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("NX_BASE", "abc")
-    command = qg.nx_run("web", "lint")
-    assert "run-many" in command and "affected" not in command and "--projects=web" in command
+    command = qg.nx_run("mobile", "lint")
+    assert "run-many" in command and "affected" not in command and "--projects=mobile" in command
 
 
 def test_every_architecture_check_is_part_of_the_gate():

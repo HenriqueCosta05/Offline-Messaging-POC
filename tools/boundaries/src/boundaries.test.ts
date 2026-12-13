@@ -33,7 +33,7 @@ describe('module boundaries (fixtures that must be rejected)', () => {
 
   it('apps cannot import other apps nor deep-import a package', async () => {
     const mobile = `${ROOT}apps/mobile`;
-    expect(await rejected('src/x.ts', "import '../../../web/src/index';", mobile)).toBeDefined();
+    expect(await rejected('src/x.ts', "import '../../../desktop/src/index';", mobile)).toBeDefined();
     expect(await rejected('src/x.ts', "import '../../../../packages/messaging-domain/src/onboarding';", mobile)).toBeDefined();
   }, TIMEOUT_MS);
 

@@ -2,7 +2,6 @@
   "path": [
     "apps/bridge",
     "apps/mobile/src",
-    "apps/web/src",
     "packages",
     "scripts",
     "tools"

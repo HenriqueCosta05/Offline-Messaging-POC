@@ -35,7 +35,7 @@ def nx_run(projects: str, *targets: str) -> list[str]:
     return npm_command("exec", "--", "nx", "run-many", "-t", *targets, f"--projects={projects}")
 
 
-PACKAGES = "messaging-domain,matrix-adapter,state,i18n,ui,boundaries-check"
+PACKAGES = "messaging-domain,matrix-adapter,bridge-adapter,state,i18n,ui,boundaries-check"
 
 
 def python_module(module: str, *args: str) -> list[str]:
@@ -65,8 +65,6 @@ def checks() -> list[Check]:
         Check("bridge", "testes + cobertura 80%", pytest),
         Check("repo", "comentários <= 2 linhas", [PY, "scripts/check_comments.py"]),
         Check("repo", "testes dos scripts do gate + cobertura 80%", gate_scripts),
-        Check("web", "complexidade + clean code + imports (oxlint)", nx_run("web", "lint")),
-        Check("web", "testes + cobertura 80%", nx_run("web", "test:coverage")),
         Check("mobile", "complexidade + clean code + camadas + imports (eslint)", nx_run("mobile", "lint")),
         Check("mobile", "tipos (tsc)", nx_run("mobile", "typecheck")),
         Check("mobile", "testes + cobertura 80%", nx_run("mobile", "test:coverage")),
