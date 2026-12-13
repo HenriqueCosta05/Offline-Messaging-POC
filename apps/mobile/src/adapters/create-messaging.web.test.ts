@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const matrix = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock('@offline/bridge-adapter', () => ({ createMeshMessaging: () => ({ messaging: { selfId: 'mesh' }, dispose: () => {} }), globalSocketFactory: () => null }));
-vi.mock('@offline/matrix-adapter/js', () => ({ createMatrixMessaging: matrix.create }));
 vi.mock('@offline/matrix-adapter', () => ({ MatrixAuth: class {} }));
 
-const { createMessagingServices, CRYPTO_WASM_URL } = await import('@/adapters/create-messaging.web');
+const { createMessagingServices: create, CRYPTO_WASM_URL } = await import('@/adapters/create-messaging.web');
+const createMessagingServices = (userId: string) => create(userId, () => ({ createMatrixMessaging: matrix.create }) as never);
 const { renewStoredSession, webCredentials } = await import('@/adapters/credentials/web-credentials');
 
 const session: AuthSession = {
