@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios', Version: '18' }, PermissionsAndroid: { PERMISSIONS: {} } }));
 vi.mock('expo-secure-store', () => ({ AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1 }));
-vi.mock('expo-linking', () => ({ createURL: (path: string) => `offlineprotocolpoc://${path}` }));
+vi.mock('expo-linking', () => ({ createURL: (path: string) => `https://app.example/${path}` }));
 vi.mock('expo-web-browser', () => ({ openAuthSessionAsync: vi.fn() }));
 vi.mock('expo-crypto', () => ({ getRandomValues: vi.fn(), digest: vi.fn(), CryptoDigestAlgorithm: { SHA256: 'SHA-256' } }));
 vi.mock('expo-notifications', () => ({ getPermissionsAsync: vi.fn(), requestPermissionsAsync: vi.fn() }));

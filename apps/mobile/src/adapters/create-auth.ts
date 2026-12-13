@@ -35,7 +35,7 @@ export function readAuthConfig(): AuthConfig {
 
 export function createAuthServices(config: AuthConfig): OnboardingPorts {
   const web = config.platform === 'web';
-  const runtime = config.oauth ? createOAuthRuntime(config.platform, pickCrypto(globalThis.crypto)) : null;
+  const runtime = config.oauth ? createOAuthRuntime(config.platform, pickCrypto(globalThis.crypto), config.oauth.clientUri) : null;
   return {
     auth: new MatrixAuth({ oauth: runtime && config.oauth ? { runtime, config: config.oauth } : null }),
     provisioning: config.provisioning ? new HttpProvisioning(config.provisioning) : null,
