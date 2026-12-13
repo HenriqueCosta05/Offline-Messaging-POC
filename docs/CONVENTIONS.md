@@ -16,18 +16,16 @@ Turn on the hook once per clone. The gate then runs before every commit:
 git config core.hooksPath .githooks
 ```
 
-| Rule | `apps/bridge/` and `scripts/` (Python) | `apps/web/` (TS) | `apps/mobile/` and `packages/*` (TS) |
-|---|---|---|---|
-| Cyclomatic complexity ≤ 10 | ruff `C901` (`ruff.toml`) | oxlint `complexity` (`apps/web/.oxlintrc.json`) | ESLint `complexity` (`eslint.base.config.cjs`) |
-| Clean code | ruff `N`, `B`, `SIM`, `PLR0912/0913/0915` (max 4 arguments, 10 branches, 40 statements) | `max-params 4`, `max-depth 3`, `max-lines-per-function 40`, `no-nested-ternary` | same rules, from `eslint.base.config.cjs` |
-| DDD layers | `scripts/check_layers.py` | review | Nx `@nx/enforce-module-boundaries` between projects; ESLint `no-restricted-imports` per folder in `apps/mobile/eslint.config.js` |
-| Types | — | `npm run typecheck` (outside the gate) | `tsc --noEmit` |
-| Tests | pytest with line and branch coverage ≥ 80% | vitest with v8 coverage ≥ 80% | vitest with v8 coverage ≥ 80% (`vitest.base.mts`) |
-| Comments ≤ 2 lines | `scripts/check_comments.py` | same | same |
+| Rule | `apps/bridge/` and `scripts/` (Python) | `apps/mobile/` and `packages/*` (TS) |
+|---|---|---|
+| Cyclomatic complexity ≤ 10 | ruff `C901` (`ruff.toml`) | ESLint `complexity` (`eslint.base.config.cjs`) |
+| Clean code | ruff `N`, `B`, `SIM`, `PLR0912/0913/0915` (max 4 arguments, 10 branches, 40 statements) | same rules, from `eslint.base.config.cjs` |
+| DDD layers | `scripts/check_layers.py` | Nx `@nx/enforce-module-boundaries` between projects; ESLint `no-restricted-imports` per folder in `apps/mobile/eslint.config.js` |
+| Types | — | `tsc --noEmit` |
+| Tests | pytest with line and branch coverage ≥ 80% | vitest with v8 coverage ≥ 80% (`vitest.base.mts`) |
+| Comments ≤ 2 lines | `scripts/check_comments.py` | same |
 
 In the mobile app, coverage measures `adapters/`, `state/` and `lib/`. Screens (`app/`) and components need a native renderer, so they stay out. That is why logic does not live in them.
-
-The web app uses oxlint instead of ESLint because `typescript-eslint` does not support TypeScript 7 yet. This also means the Nx module-boundary rule does not run on `apps/web`.
 
 Test files may have long functions (`describe` blocks). They follow every other rule.
 

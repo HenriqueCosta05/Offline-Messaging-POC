@@ -1,22 +1,23 @@
 # Architecture
 
-This repository is an Nx monorepo. It holds three apps and five shared packages. This page shows the map, the dependency rules, how the mobile app is wired and the plan.
+This repository is an Nx monorepo. It holds three apps and six shared packages. This page shows the map, the dependency rules, how the mobile app is wired and the plan.
 
 ## Monorepo map
 
 | Path | Nx project | Tags | What it is |
 |---|---|---|---|
-| `apps/mobile` | `mobile` | `scope:mobile`, `type:app` | Expo app for iOS, Android and web. Chats over Matrix with end-to-end encryption. |
-| `apps/web` | `web` | `scope:web`, `type:app` | React 19 single-page app (Rsbuild, MUI, Redux Toolkit). Talks to the bridge. Uses no `@offline/*` package. |
+| `apps/mobile` | `mobile` | `scope:mobile`, `type:app` | Expo app for iOS, Android and web. Chats over Matrix with end-to-end encryption. The web build is a static export ([web.md](web.md)). |
+| `apps/desktop` | `desktop` | `scope:desktop`, `type:app` | Tauri 2 shell around the static web export of `mobile`. Rust, no JS dependencies. See [apps/desktop/README.md](../apps/desktop/README.md). |
 | `apps/bridge` | `bridge` | `scope:bridge`, `type:app` | Python WebSocket service. Hosts the mesh SDK for the browser. |
 | `packages/messaging-domain` | `messaging-domain` | `type:domain` | Pure TypeScript: domain rules, ports and application services. |
 | `packages/matrix-adapter` | `matrix-adapter` | `type:adapter` | Sign-in, provisioning and two Matrix messaging adapters. |
+| `packages/bridge-adapter` | `bridge-adapter` | `type:adapter` | `MessagingPort` for the mesh, over the bridge WebSocket. Opt-in. |
 | `packages/state` | `state` | `type:state` | TanStack Query cache, hooks and the one state provider. See [state.md](state.md). |
 | `packages/i18n` | `i18n` | `type:i18n` | Catalogs in English, Portuguese (Brazil) and Spanish. See [i18n.md](i18n.md). |
 | `packages/ui` | `ui` | `type:ui` | Shared components with native and web renderers, plus theme tokens. |
 | `tools/boundaries` | `boundaries-check` | `scope:tooling`, `type:tooling` | Tests that prove the boundary rules reject bad imports. |
 
-`mobile` imports all five packages. `matrix-adapter`, `state` and `ui` import `messaging-domain`, and `ui` also imports `i18n`. The bridge is Python, so Nx tags do not constrain it. `scripts/check_layers.py` guards it instead.
+`mobile` imports all six packages. `matrix-adapter`, `bridge-adapter`, `state` and `ui` import `messaging-domain`, and `ui` also imports `i18n`. `desktop` is Rust, and it depends on `mobile` only through the build. The bridge is Python, so Nx tags do not constrain it. `scripts/check_layers.py` guards it instead.
 
 ## Allowed dependencies
 
@@ -27,7 +28,7 @@ flowchart LR
   app["type:app<br/>mobile"]
   ui["type:ui<br/>ui"]
   state["type:state<br/>state"]
-  adapter["type:adapter<br/>matrix-adapter"]
+  adapter["type:adapter<br/>matrix-adapter, bridge-adapter"]
   domain["type:domain<br/>messaging-domain"]
   i18n["type:i18n<br/>i18n"]
 
@@ -50,7 +51,7 @@ Each type may also import its own type. `domain` and `i18n` depend on nothing el
 
 `tools/boundaries/src/boundaries.test.ts` checks these rules with sample imports that must fail.
 
-The rule applies to TypeScript projects linted with ESLint: `packages/*`, `apps/mobile` and `tools/boundaries`. The web app is linted with oxlint, so these module boundaries are not enforced there. The bridge is outside this system too.
+The rule applies to every TypeScript project: `packages/*`, `apps/mobile` and `tools/boundaries`. The bridge and the desktop shell are outside this system.
 
 ## Ports and adapters
 
@@ -72,7 +73,7 @@ The words in the domain are Conversation, Peer and Delivery status. Matrix words
 
 | Adapter | Entry | SDK | Used on |
 |---|---|---|---|
-| JS | `@offline/matrix-adapter/js` | `matrix-js-sdk` with the crypto wasm | Web and the future Tauri app |
+| JS | `@offline/matrix-adapter/js` | `matrix-js-sdk` with the crypto wasm | Web, and the Tauri app (it loads the web export) |
 | Native | `@offline/matrix-adapter/native` | `@unomed/react-native-matrix-sdk` (matrix-rust-sdk) | iOS and Android |
 
 Both share one layer in `src/shared/` (event hub, mapping, paging, security failure) and one contract test suite. An adapter that fails the contract does not ship.
@@ -82,20 +83,24 @@ The app picks the adapter by file extension, never by `Platform.OS`. Metro resol
 | File | Platform | What it builds |
 |---|---|---|
 | `create-messaging.native.ts` | iOS, Android | Native adapter. Falls back to the demo with a notice if the library cannot load. |
-| `create-messaging.web.ts` | Web | JS adapter, memory-only session. |
+| `create-messaging.web.ts` | Web and Tauri | JS adapter, memory-only session. Mesh adapter instead when `EXPO_PUBLIC_BRIDGE_URL` is set. There is no demo adapter on web. |
 | `create-messaging.ts` | Anything else, and tests | Demo adapter. |
 
 The `ui` package uses the same trick for components (`button.ios.tsx`, `button.android.tsx`, `button.web.tsx`).
 
 ### The mesh bridge
 
-The mesh SDK has no browser build. `apps/web` talks to `apps/bridge` over `ws://127.0.0.1:8765`, and the bridge hosts the Python SDK. The bridge binds to loopback only.
+The mesh SDK has no browser build. The bridge (`apps/bridge`) hosts the Python SDK and speaks JSON frames over `ws://127.0.0.1:8765`. It binds to loopback only.
 
 ```
-apps/web  <-- JSON frames over WebSocket -->  apps/bridge  <-- Python bindings -->  Offline Protocol mesh
+apps/mobile (web)  <-- JSON frames over WebSocket -->  apps/bridge  <-- Python bindings -->  Offline Protocol mesh
 ```
 
-The mobile app does not use the bridge. No `MessagingPort` adapter for the mesh exists yet, so mesh chat and Matrix chat are not joined in one app. `Transport` in the domain already has a `mesh` value for when they are. The bridge is described in the [README](../README.md#use-the-real-mesh), and the SDK facts are in `.agents/skills/offline-protocol-sdk/`.
+`packages/bridge-adapter` implements `MessagingPort` over that socket. `create-messaging.web.ts` uses it only when `EXPO_PUBLIC_BRIDGE_URL` is set. Mesh chat and Matrix chat are still two separate modes, not joined in one app. The adapter keeps history in memory, so a reload clears it. An `invalid_recipient` error names no message, so it fails the oldest sent message to a non-`off1…` address. That is a guess.
+
+**Bridge origins.** The bridge allows `localhost` and `127.0.0.1` on ports 8081 and 8082 and the Tauri origins (`DEFAULT_ORIGINS` in `apps/bridge/server.py`). `--allow-origin` adds more. This is covered by unit tests only. No browser or desktop window has connected to a live bridge.
+
+The bridge is described in the [README](../README.md#use-the-real-mesh), and the SDK facts are in `.agents/skills/offline-protocol-sdk/`.
 
 ## Provider tree (mobile)
 
@@ -137,14 +142,14 @@ flowchart TD
 |---|---|---|
 | 2 | Shared UI, i18n and TanStack state in the mobile app | Done |
 | 2.5 | Real Matrix: sign-in, end-to-end encryption on every target, mesh bridge hardening | Built and unit-tested. Not run on a device or against matrix.org. |
-| 3 | Web app built with Expo web | Planned |
-| 4 | Tauri desktop app that points at the web build | Planned |
+| 3 | Web app built with Expo web | Built. `apps/web` is deleted. Not verified end to end. See [web.md](web.md). |
+| 4 | Tauri desktop app that loads the web build | Built. Not verified end to end. See [apps/desktop/README.md](../apps/desktop/README.md). |
 
-Phase 3 has some groundwork. The mobile app already has a web seam and an `export-web` target. But `apps/web` is still the separate Rsbuild app, and nothing replaces it yet.
+"Not verified" means unit tests, type checks and `cargo check` pass. Nobody has opened the export against a real homeserver, run `tauri dev`, built a bundle, signed in through the desktop OAuth flow or started a second instance.
 
 ### Known gaps
 
-- **Expo UI has no web renderer.** `@expo/ui` draws native SwiftUI and Jetpack Compose views. The `ui` package has `.web.tsx` fallbacks, and Phase 3 must check them in a browser.
-- **The mesh SDK has no browser build.** A browser cannot use BLE or Wi-Fi Direct through the SDK. The web and desktop apps need the bridge to reach the mesh.
-- **The crypto wasm path is root-relative.** The web adapter loads `/matrix-crypto/matrix_sdk_crypto_wasm_bg.wasm`. It breaks under a sub-path, or under a Tauri protocol that is not rooted at `/`. Check this in Phase 4.
-- **The mesh has no `MessagingPort` adapter.** See "The mesh bridge" above.
+- **Expo UI has no web renderer.** `@expo/ui` draws native SwiftUI and Jetpack Compose views. The `ui` package has `.web.tsx` fallbacks. Nobody has checked them in a browser.
+- **The mesh SDK has no browser build.** A browser cannot use BLE or Wi-Fi Direct through the SDK. Web and desktop need the bridge (see above).
+- **No two-pane desktop layout.** `AppFrame` keeps one 720 px column. A wide window shows the same single-column app.
+- **The OAuth client domain is a placeholder.** `poc.offlineprotocol.com` in `oauth-client.json` must become a domain the project owns. See [matrix.md](matrix.md#sign-in).

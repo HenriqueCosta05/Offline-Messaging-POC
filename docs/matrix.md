@@ -31,7 +31,7 @@ The homeserver comes from config, not from code. `EXPO_PUBLIC_MATRIX_SERVER` set
 OAuth caveats:
 
 - It needs `EXPO_PUBLIC_OAUTH_CLIENT_URI`. This is the client's public page, sent when the app registers itself with the server. Without it, OAuth is off.
-- The native redirect is a custom scheme (`offlineprotocolpoc://oauth-callback`). The server may reject that scheme. We have not tried it on a real device.
+- The redirect is a private-use scheme made of the reverse-DNS of the client URI host, plus `:/oauth2-callback` (Matrix spec v1.19, "Native clients"). With the placeholder client URI `https://poc.offlineprotocol.com` it is `com.offlineprotocol.poc:/oauth2-callback`. The client URI comes from `apps/mobile/src/adapters/oauth/oauth-client.json`, and Expo and Tauri both read it, so there is one place to change it. **The domain is a placeholder. Replace it with one you own before you ship.** The server may still reject the scheme. We have not tried it on a real device, and the desktop flow has not run against a real server.
 - If OAuth fails, password login is the way in. If password login is also refused, the app cannot sign in to matrix.org.
 
 ## Why the app has no registration
@@ -42,7 +42,7 @@ When the server has OAuth, the sign-in screen shows **Create account**. It opens
 
 ## End-to-end encryption
 
-Both adapters use the Rust crypto of the Matrix project: `matrix-js-sdk` on web, `matrix-rust-sdk` on iOS and Android. The web crypto runs as WebAssembly, served from `/matrix-crypto/`.
+Both adapters use the Rust crypto of the Matrix project: `matrix-js-sdk` on web, `matrix-rust-sdk` on iOS and Android. The web crypto runs as WebAssembly, served from `matrix-crypto/` under the app base URL (`assetUrl()` and `EXPO_BASE_URL`).
 
 What you get:
 
