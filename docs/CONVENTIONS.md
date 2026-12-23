@@ -29,6 +29,12 @@ In the mobile app, coverage measures `adapters/`, `state/` and `lib/`. Screens (
 
 Test files may have long functions (`describe` blocks). They follow every other rule.
 
+### App sync
+
+<a id="app-sync"></a>
+
+`scripts/check_app_sync.py` fails when mobile and desktop disagree on version, app name or OAuth scheme. Bump every version together. The desktop Rust code is outside the gate; the `Desktop build` workflow compiles and tests it.
+
 ### Pull-request checks
 
 Six more checks run in the same gate. Details, commands and fixes are in [quality-gate.md](quality-gate.md).
