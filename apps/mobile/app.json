@@ -52,6 +52,7 @@
         }
       ],
       "expo-secure-store",
+      "expo-web-browser",
       "expo-notifications",
       [
         "expo-audio",
