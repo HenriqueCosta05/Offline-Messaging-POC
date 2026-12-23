@@ -1,0 +1,4 @@
+# GitHub language statistics: skip installed agent skills and docs.
+.agents/** linguist-vendored
+.claude/** linguist-vendored
+docs/** linguist-documentation

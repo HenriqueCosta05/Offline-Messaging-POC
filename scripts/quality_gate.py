@@ -56,7 +56,8 @@ def architecture_checks() -> list[Check]:
 def checks() -> list[Check]:
     pytest = [PY, "-m", "pytest", "apps/bridge/tests", "-c", "apps/bridge/pytest.ini", "--rootdir=.", "-q",
               "--cov=bridge", "--cov-branch", "--cov-report=term-missing", "--cov-fail-under=80"]
-    covered = ("complexity_report", "check_architecture", "check_domain_language", "quality_gate")
+    covered = ("complexity_report", "check_architecture", "check_domain_language", "check_app_sync",
+               "quality_gate")
     gate_scripts = [PY, "-m", "pytest", "scripts/tests", "-q", *(f"--cov=scripts.{m}" for m in covered),
                     "--cov-branch", "--cov-fail-under=80"]
     return [
@@ -70,6 +71,7 @@ def checks() -> list[Check]:
         Check("mobile", "testes + cobertura 80%", nx_run("mobile", "test:coverage")),
         Check("packages", "lint + fronteiras Nx + imports + tipos", nx_run(PACKAGES, "lint", "typecheck")),
         Check("packages", "testes + cobertura 80%", nx_run(PACKAGES, "test:coverage")),
+        Check("repo", "apps em sincronia: versão, nome e esquema OAuth", python_module("scripts.check_app_sync")),
         *architecture_checks(),
     ]
 
