@@ -55,3 +55,6 @@ coverage/
 
 # nx
 .nx/
+
+# impeccable (design skill local state)
+.impeccable/
