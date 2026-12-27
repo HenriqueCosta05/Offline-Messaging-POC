@@ -11,7 +11,7 @@
 ![Coverage gate 80%](https://img.shields.io/badge/coverage%20gate-%E2%89%A5%2080%25-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
-A proof of concept for messaging that works without the internet. Devices talk over the Offline Protocol mesh (Bluetooth LE and Wi-Fi Direct). Accounts and encrypted chats use Matrix.
+A proof of concept for messaging that works without the internet. Devices talk over the Offline Protocol mesh (Bluetooth LE; the bridge leaves Wi-Fi Direct disabled). Accounts and encrypted chats use Matrix.
 
 ## Status
 
